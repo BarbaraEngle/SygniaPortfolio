@@ -421,3 +421,21 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What it produced:** One end-to-end test (`ApiFixture` + `EndToEndTests`): WebApplicationFactory in a "Testing" environment against a Testcontainers SQL Server with the real migrations; test packages updated (xunit stays on 2.9.3, which NuGet now marks legacy in favour of xunit.v3); README section on running it. It passed (22-35 s wall clock including the build). With the classifier temporarily treating a Duplicate as a Correction it failed at step 2 (500, because the unique index refused the second version); reverted and green again.
 **What I did with it:** 
 **Why:** 
+
+## 068 · 2026-12-03 16:15 · Claude chat · Review of the end-to-end test
+**Prompt:** "Done."
+**What it produced:** A review of commit e05f0fe. The test reads as the brief's story, with step comments, exact decimal asserts and the response body in the failure message. It runs against a real SQL Server with the real migrations, and was proven to fail when the classifier was broken. It pointed out that the deliberate break showed defence in depth: even with the classifier wrong, the unique index refused to store the duplicate (500 rather than a double-applied trade). It noted that xunit 2.9.3 is now marked legacy in favour of xunit.v3 (fine to keep; mention it). Remaining: the .http demo, SOLUTION.md, a README check, the AI_USAGE reasoning, and the video.
+**What I did with it:** 
+**Why:** 
+
+## 069 · 2026-12-03 16:16 · Claude chat · .http demo prompt
+**Prompt:** "Yes" (to writing the .http demo prompt)
+**What it produced:** `docs/prompts/07-http-demo.md`: a `Portfolio.Api.http` file in the Api project (visible in Visual Studio) with 12 numbered requests in story order (health, accept, duplicate, correction, snapshot, snapshot known before the correction, conflict, stale, 422, 400, audit trail, ACC-002 snapshots A/B/C). Each has its expected result in a comment and a demo correlation ID. It also includes a written flag-off demo, a documented reset to the seeded state so the demo can be repeated, and verification of every request.
+**What I did with it:** 
+**Why:** 
+
+## 070 · 2026-12-03 16:20 · Claude Code · The .http demo file
+**Prompt:** "Follow the instructions in docs/prompts/07-http-demo.md"
+**What it produced:** `src/Portfolio.Api/Portfolio.Api.http` (14 requests with expected results, plus the flag-off steps), a "Demo" section in README.md, reset by `dotnet ef database drop --force` then `database update`. A script that reads the .http file ran every request against a reset database and all matched, including the flag-off steps; the database was then reset again. "Send request" in Visual Studio itself was not tried.
+**What I did with it:** 
+**Why:** 

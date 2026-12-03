@@ -1,0 +1,206 @@
+@baseUrl = http://localhost:5260
+
+# Demo of the Trade Ingestion and Portfolio Snapshot Service. Send the requests in order.
+#
+# Before you start (commands run from the repository root):
+#   1. Docker is running:          docker compose up -d --wait
+#   2. The database exists:        dotnet tool restore
+#                                  dotnet ef database update --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
+#   3. The API runs (http profile): dotnet run --project src/Portfolio.Api --launch-profile http
+#
+# Reset before running the demo again (ACC-001 empty, ACC-002 as seeded). Stop the API first.
+# This deletes the local Portfolio database and rebuilds it from the migrations:
+#   dotnet ef database drop --force --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
+#   dotnet ef database update --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
+#
+# Each request sends X-Correlation-Id: demo-<n>, so it can be found in the API log and in the audit trail.
+# The expected trade_version_id of 9 assumes a freshly reset database (the seed data uses 1 to 8).
+
+### 1. Health, including the database check
+# Expected: 200, body "Healthy"
+GET {{baseUrl}}/health
+X-Correlation-Id: demo-1
+
+### 2. A new trade
+# Expected: 201 Created, outcome "Accepted", trade_version_id 9
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-2
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-001",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 120,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T10:15:00Z"
+}
+
+### 3. The same message again: not applied twice
+# Expected: 200, outcome "Duplicate", trade_version_id 9 (the same as request 2)
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-3
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-001",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 120,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T10:15:00Z"
+}
+
+### 4. A later correction: quantity 120 becomes 100
+# Expected: 200, outcome "Correction", a new trade_version_id, message "Correction applied: quantity 120 -> 100."
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-4
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-001",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 100,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T14:00:00Z"
+}
+
+### 5. Snapshot: the trade counts once, at the corrected quantity
+# Expected: 200. AAPL quantity 100, unit_cost 185.40, price 186.00,
+# market_value 18,600.00, cost 18,540.00, unrealised_pnl 60.00 (totals the same)
+GET {{baseUrl}}/api/v1/accounts/ACC-001/snapshot?date=2025-03-01
+X-Correlation-Id: demo-5
+
+### 6. The same snapshot as it was reported before the correction arrived
+# Expected: 200. AAPL quantity 120, market_value 22,320.00, cost 22,248.00, unrealised_pnl 72.00
+GET {{baseUrl}}/api/v1/accounts/ACC-001/snapshot?date=2025-03-01&known_at=2025-03-01T12:00:00Z
+X-Correlation-Id: demo-6
+
+### 7. Conflict: the as_of of request 2 again, with a different quantity
+# Expected: 409, outcome "Conflict", trade_version_id 9. Nothing changes.
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-7
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-001",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 130,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T10:15:00Z"
+}
+
+### 8. Stale: a message older than the latest version, arriving late
+# Expected: 200, outcome "Ignored", message starting "Stale:", trade_version_id null. Nothing changes.
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-8
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-001",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 110,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T09:00:00Z"
+}
+
+### 9. Unknown account
+# Expected: 422, outcome "Rejected", detail "Unknown account ACC-999."
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-9
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-999",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 100,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T15:00:00Z"
+}
+
+### 10. Invalid input: quantity 0
+# Expected: 400, outcome "Rejected", a detail naming quantity
+POST {{baseUrl}}/api/v1/trades
+Content-Type: application/json
+X-Correlation-Id: demo-10
+
+{
+  "external_ref": "TRX-1001",
+  "account_id": "ACC-001",
+  "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+  "side": "BUY",
+  "quantity": 0,
+  "price": 185.40,
+  "trade_date": "2025-03-01",
+  "as_of": "2025-03-01T15:00:00Z"
+}
+
+### 11. Audit trail: the history behind the number
+# Expected: 200. 2 versions (quantity 120, then 100) and 7 ingestion_log entries, one per message:
+# Accepted (demo-2), Duplicate (demo-3), Correction (demo-4), Conflict (demo-7), Ignored "Stale" (demo-8),
+# Rejected (demo-9), Rejected (demo-10). Each keeps the raw message in payload_json.
+GET {{baseUrl}}/api/v1/trades/TRX-1001
+X-Correlation-Id: demo-11
+
+### 12a. Task 2 through the API: seeded account ACC-002 on 5 March, with everything known now
+# Expected: 200. AAPL 130, MSFT 30.
+# Totals: market_value 36,740.00, cost 35,837.50, unrealised_pnl 902.50
+GET {{baseUrl}}/api/v1/accounts/ACC-002/snapshot?date=2025-03-05
+X-Correlation-Id: demo-12a
+
+### 12b. 3 March as we know it today: includes a later correction and a late-arriving trade
+# Expected: 200. AAPL 160, MSFT 30.
+# Totals: market_value 42,400.00, cost 41,350.00, unrealised_pnl 1,050.00
+GET {{baseUrl}}/api/v1/accounts/ACC-002/snapshot?date=2025-03-03
+X-Correlation-Id: demo-12b
+
+### 12c. 3 March as it was reported on 3 March
+# Expected: 200. AAPL 190, MSFT 20.
+# Totals: market_value 44,100.00, cost 42,800.00, unrealised_pnl 1,300.00
+GET {{baseUrl}}/api/v1/accounts/ACC-002/snapshot?date=2025-03-03&known_at=2025-03-03T23:59:59Z
+X-Correlation-Id: demo-12c
+
+###
+# 13. Feature flag off: corrections are held, not applied. Not a request; do these steps by hand.
+#
+#   a. With the API running, set FeatureManagement:TradeCorrections to false in
+#      src/Portfolio.Api/appsettings.json and save. No restart is needed.
+#   b. Send a later as_of for TRX-1001: copy the lines between the dashes to the end of this file,
+#      remove the leading "# " from each, and send it.
+# ----------
+# POST {{baseUrl}}/api/v1/trades
+# Content-Type: application/json
+# X-Correlation-Id: demo-13
+#
+# {
+#   "external_ref": "TRX-1001",
+#   "account_id": "ACC-001",
+#   "instrument": { "isin": "US0378331005", "symbol": "AAPL" },
+#   "side": "BUY",
+#   "quantity": 90,
+#   "price": 185.40,
+#   "trade_date": "2025-03-01",
+#   "as_of": "2025-03-01T16:00:00Z"
+# }
+# ----------
+#      Expected: 200, outcome "Ignored", message
+#      "Corrections are disabled, so nothing was applied. Held change: quantity 100 -> 90."
+#      The API logs a warning with the old and new values.
+#   c. Send request 5 again. Expected: unchanged, AAPL quantity 100, market_value 18,600.00.
+#   d. Set the flag back to true and save.

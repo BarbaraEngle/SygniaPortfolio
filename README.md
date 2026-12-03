@@ -37,6 +37,19 @@ Run these from the repository root.
 
 Press Ctrl+C to stop the API. `docker compose down` stops SQL Server and keeps the data; add `-v` to delete the data as well.
 
+## Demo
+[src/Portfolio.Api/Portfolio.Api.http](src/Portfolio.Api/Portfolio.Api.http) walks through the service request by request, with the expected result above each one. With the API running (steps above), open it in Visual Studio and use "Send request", from the top down.
+
+To run it again, reset the database to its seeded state (`ACC-001` empty). Stop the API first. This deletes the local `Portfolio` database and rebuilds it:
+
+```
+dotnet ef database drop --force --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
+```
+
+```
+dotnet ef database update --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
+```
+
 ## Run the tests
 Docker must be running. From the repository root:
 
