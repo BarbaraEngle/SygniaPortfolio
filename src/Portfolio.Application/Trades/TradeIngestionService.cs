@@ -88,6 +88,32 @@ public sealed class TradeIngestionService(
 
         var incoming = new IncomingTrade(command, account, instrument, payloadHash);
         var correctionsEnabled = await correctionsFlag.IsEnabledAsync();
+        ProcessedTrade processed;
+
+        try
+        {
+            // One message at a time per external reference, so that what is read is still true when we write.
+            processed = await tradeStore.RunExclusivelyAsync(
+                command.ExternalRef,
+                () => ProcessAsync(incoming, message, correctionsEnabled, cancellationToken),
+                cancellationToken);
+        }
+        catch (TradeLockTimeoutException)
+        {
+            return await RecordTimeoutAsync(command, message, cancellationToken);
+        }
+
+        // Reported only after the commit, so that the logs never claim something that was rolled back.
+        return Report(incoming, processed);
+    }
+
+    /// <summary>Read, classify and write. Must run while holding the lock on the external reference.</summary>
+    private async Task<ProcessedTrade> ProcessAsync(
+        IncomingTrade incoming,
+        IncomingMessage message,
+        bool correctionsEnabled,
+        CancellationToken cancellationToken)
+    {
         var classification = await ClassifyAsync(incoming, correctionsEnabled, cancellationToken);
 
         if (classification.Outcome is IngestionOutcome.Accepted or IngestionOutcome.Correction)
@@ -98,8 +124,13 @@ public sealed class TradeIngestionService(
             }
             catch (DuplicateTradeVersionException)
             {
-                // An identical as_of was stored between our read and our write. The unique index is the final guard.
-                logger.LogInformation("Another message with the same external_ref and as_of was saved first.");
+                // Two safeguards on purpose. The lock makes messages for one trade take turns, which the unique
+                // index cannot do: it only rejects an identical as_of, not an older one or a held correction.
+                // The index still guards against anything that writes without taking the lock (a script, another
+                // application, a future code path), and this handles its refusal.
+                logger.LogWarning(
+                    "Trade {ExternalRef}: a version with this as_of was saved by a writer that did not take the lock.",
+                    incoming.Command.ExternalRef);
 
                 classification = await ClassifyAsync(incoming, correctionsEnabled, cancellationToken);
 
@@ -123,7 +154,7 @@ public sealed class TradeIngestionService(
         return TradeVersionClassifier.Classify(versions, incoming.Command.AsOf, incoming.PayloadHash, correctionsEnabled);
     }
 
-    private async Task<TradeIngestionResult> ApplyAsync(
+    private async Task<ProcessedTrade> ApplyAsync(
         IncomingTrade incoming,
         IncomingMessage message,
         TradeClassification classification,
@@ -131,7 +162,6 @@ public sealed class TradeIngestionService(
     {
         var (command, account, instrument, payloadHash) = incoming;
 
-        // Read before saving, so that a failure here cannot report an error for a trade that was stored.
         decimal? holdingAfter = command.Side == TradeSide.Sell
             ? await tradeStore.GetHoldingAsync(
                 account.AccountId, instrument.InstrumentId, command.ExternalRef, cancellationToken) - command.Quantity
@@ -158,22 +188,10 @@ public sealed class TradeIngestionService(
             ? $"Correction applied: {DescribeChanges(classification.ComparedVersion!, incoming)}."
             : "Trade accepted.";
 
-        logger.LogInformation(
-            "Trade {ExternalRef} {Outcome}: version {TradeVersionId}, ingestion {IngestionId}. {Detail}",
-            command.ExternalRef, entry.Outcome, version.TradeVersionId, entry.IngestionId, detail);
-
-        if (holdingAfter < 0)
-        {
-            logger.LogWarning(
-                "Oversell accepted: after SELL {ExternalRef} account {AccountId} holds {Holding} of {Isin}.",
-                command.ExternalRef, account.AccountId, Format(holdingAfter.Value), instrument.Isin);
-        }
-
-        return new TradeIngestionResult(
-            entry.Outcome, command.ExternalRef, command.AsOf, version.TradeVersionId, entry.IngestionId, detail);
+        return new ProcessedTrade(classification, entry, detail, holdingAfter);
     }
 
-    private async Task<TradeIngestionResult> RecordWithoutApplyingAsync(
+    private async Task<ProcessedTrade> RecordWithoutApplyingAsync(
         IncomingTrade incoming,
         IncomingMessage message,
         TradeClassification classification,
@@ -181,7 +199,6 @@ public sealed class TradeIngestionService(
     {
         var command = incoming.Command;
         var compared = classification.ComparedVersion!;
-        var held = classification.IgnoredReason == TradeVersionClassifier.CorrectionsDisabledReason;
         var changes = DescribeChanges(compared, incoming);
 
         var (reason, detail) = classification.Outcome switch
@@ -192,7 +209,7 @@ public sealed class TradeIngestionService(
             IngestionOutcome.Conflict => (
                 "Same as_of as a stored version, different details",
                 $"A version with this as_of already exists with different details ({changes}). Nothing was changed."),
-            IngestionOutcome.Ignored when held => (
+            IngestionOutcome.Ignored when IsHeldCorrection(classification) => (
                 classification.IgnoredReason,
                 $"Corrections are disabled, so nothing was applied. Held change: {changes}."),
             IngestionOutcome.Ignored => (
@@ -205,12 +222,25 @@ public sealed class TradeIngestionService(
         var entry = CreateEntry(message, command.ExternalRef, command.AsOf, classification.Outcome, reason);
         await tradeStore.SaveAsync(entry, cancellationToken);
 
-        long? matchedVersionId = classification.Outcome is IngestionOutcome.Duplicate or IngestionOutcome.Conflict
-            ? compared.TradeVersionId
-            : null;
+        return new ProcessedTrade(classification, entry, detail, null);
+    }
 
-        if (held)
+    private TradeIngestionResult Report(IncomingTrade incoming, ProcessedTrade processed)
+    {
+        var (command, account, instrument, _) = incoming;
+        var (classification, entry, detail, holdingAfter) = processed;
+
+        long? versionId = classification.Outcome switch
         {
+            IngestionOutcome.Accepted or IngestionOutcome.Correction => entry.TradeVersionId,
+            IngestionOutcome.Duplicate or IngestionOutcome.Conflict => classification.ComparedVersion!.TradeVersionId,
+            _ => null
+        };
+
+        if (IsHeldCorrection(classification))
+        {
+            var compared = classification.ComparedVersion!;
+
             logger.LogWarning(
                 "Trade {ExternalRef} {Outcome}: correction held because corrections are disabled, ingestion " +
                 "{IngestionId}. Old -> new: quantity {OldQuantity} -> {NewQuantity}, price {OldPrice} -> {NewPrice}, " +
@@ -219,19 +249,51 @@ public sealed class TradeIngestionService(
                 Format(compared.Quantity), Format(command.Quantity),
                 Format(compared.Price), Format(command.Price),
                 Format(compared.TradeDate), Format(command.TradeDate),
-                changes);
+                DescribeChanges(compared, incoming));
         }
         else
         {
             logger.Log(
                 classification.Outcome == IngestionOutcome.Conflict ? LogLevel.Warning : LogLevel.Information,
                 "Trade {ExternalRef} {Outcome}: version {TradeVersionId}, ingestion {IngestionId}. {Detail}",
-                command.ExternalRef, entry.Outcome, matchedVersionId, entry.IngestionId, detail);
+                command.ExternalRef, entry.Outcome, versionId, entry.IngestionId, detail);
+        }
+
+        if (holdingAfter < 0)
+        {
+            logger.LogWarning(
+                "Oversell accepted: after SELL {ExternalRef} account {AccountId} holds {Holding} of {Isin}.",
+                command.ExternalRef, account.AccountId, Format(holdingAfter.Value), instrument.Isin);
         }
 
         return new TradeIngestionResult(
-            entry.Outcome, command.ExternalRef, command.AsOf, matchedVersionId, entry.IngestionId, detail);
+            entry.Outcome, command.ExternalRef, command.AsOf, versionId, entry.IngestionId, detail);
     }
+
+    /// <summary>Logs a message that could not be processed in time. Written outside the lock.</summary>
+    private async Task<TradeIngestionResult> RecordTimeoutAsync(
+        SubmitTradeCommand command,
+        IncomingMessage message,
+        CancellationToken cancellationToken)
+    {
+        var entry = CreateEntry(
+            message, command.ExternalRef, command.AsOf, IngestionOutcome.Rejected,
+            "Timed out waiting for another message with this external_ref");
+        await tradeStore.SaveAsync(entry, cancellationToken);
+
+        logger.LogWarning(
+            "Trade {ExternalRef} {Outcome}: timed out waiting for another message with this external_ref, " +
+            "ingestion {IngestionId}. The sender can retry.",
+            command.ExternalRef, entry.Outcome, entry.IngestionId);
+
+        return new TradeIngestionResult(
+            entry.Outcome, command.ExternalRef, command.AsOf, null, entry.IngestionId,
+            "Another message for this external_ref is still being processed, so this one was not applied. Send it again.",
+            TimedOut: true);
+    }
+
+    private static bool IsHeldCorrection(TradeClassification classification) =>
+        classification.IgnoredReason == TradeVersionClassifier.CorrectionsDisabledReason;
 
     private IngestionLogEntry CreateEntry(
         IncomingMessage message,
@@ -291,4 +353,10 @@ public sealed class TradeIngestionService(
         Account Account,
         Instrument Instrument,
         byte[] PayloadHash);
+
+    private sealed record ProcessedTrade(
+        TradeClassification Classification,
+        IngestionLogEntry Entry,
+        string Detail,
+        decimal? HoldingAfter);
 }

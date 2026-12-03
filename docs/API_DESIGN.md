@@ -48,9 +48,13 @@ Decisions are marked **[D1]–[D8]** and listed at the end. All were agreed as r
 | Earlier `as_of` than latest | `Ignored` ("Stale") | 200 OK | log only |
 | Invalid input | `Rejected` | 400 | log only |
 | Unknown account / ISIN | `Rejected` | 422 | log only |
+| Lock on `external_ref` not free in time (see 4) | `Rejected` ("Timed out waiting...") | 503 Service Unavailable | log only; the sender can retry |
 
 3. TradeVersion and IngestionLog rows are written in **one transaction**.
-4. **Race condition**: if two identical messages arrive at once, both may pass step 2. The unique (ExternalRef, AsOf) index makes the second insert fail (SQL error 2601/2627); the service catches that and re-classifies (`Duplicate` or `Conflict`). The database is the final guard.
+4. **Race condition**: messages for one `external_ref` take turns. Reading the versions, classifying and writing run in one transaction that holds an exclusive application lock (`sp_getapplock`, resource `trade:` + `external_ref` upper-cased with trailing spaces removed, owned by the transaction). Without it, simultaneous messages with different `as_of` could all be stored, including a correction while the flag is off.
+   - The wait is limited to 5 seconds. On timeout nothing is applied: 503, a warning, and an IngestionLog row with Outcome `Rejected` and a reason that says it timed out (decided 2026-12-03).
+   - Messages rejected by validation or the reference checks don't take the lock.
+   - **Backstop**: the unique (ExternalRef, AsOf) index still refuses a second identical version from anything that writes without the lock (SQL error 2601/2627); the service catches that and re-classifies (`Duplicate` or `Conflict`). The database is the final guard.
 5. PayloadHash is computed from the **stored** AccountId and ISIN (canonical casing), not the incoming text.
 6. Oversell (SELL larger than the holding) is accepted, with a warning logged.
 
@@ -120,7 +124,7 @@ Returns every stored version (oldest first) and every IngestionLog entry for tha
 
 ## Logging (Serilog)
 - Console sink: readable in Development, compact JSON (`CompactJsonFormatter`) otherwise, ready for a log platform.
-- `UseSerilogRequestLogging()` for one summary line per HTTP request.
+- `UseSerilogRequestLogging()` for one summary line per HTTP request. It is logged as Error for a 500 and as Warning for a 503, which is expected and retryable.
 - Enriched with `CorrelationId`, plus `ExternalRef`, `AccountId`, `AsOf`, `Outcome`, `TradeVersionId`, `IngestionId` on ingestion events.
 - Levels: Accepted/Correction/Duplicate/Ignored = Information; Conflict, Rejected, oversell, symbol mismatch, held correction = Warning; unexpected exceptions = Error.
 - Startup log line with the `TradeCorrections` flag state.

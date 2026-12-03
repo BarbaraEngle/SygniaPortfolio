@@ -22,6 +22,7 @@ public sealed class TradesController(TradeIngestionService ingestion) : Controll
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, ProblemContentType)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, ProblemContentType)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, ProblemContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, ProblemContentType)]
     public async Task<IActionResult> Submit(CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(Request.Body, Encoding.UTF8);
@@ -51,6 +52,9 @@ public sealed class TradesController(TradeIngestionService ingestion) : Controll
             IngestionOutcome.Conflict => Problem(
                 new ProblemDetails(),
                 StatusCodes.Status409Conflict, "Conflicting trade message", result, message.CorrelationId),
+            IngestionOutcome.Rejected when result.TimedOut => Problem(
+                new ProblemDetails(),
+                StatusCodes.Status503ServiceUnavailable, "Trade is busy", result, message.CorrelationId),
             IngestionOutcome.Rejected => Problem(
                 new ProblemDetails(),
                 StatusCodes.Status422UnprocessableEntity, "Unknown reference data", result, message.CorrelationId),

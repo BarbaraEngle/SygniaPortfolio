@@ -391,3 +391,9 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What it produced:** A review: all 13 cases pass, including real concurrency (10 identical requests gave 1 Accepted and 9 Duplicate, through the unique-index path). The classifier is a clean pure function with the agreed check order, and the store keeps one transaction with a 2601/2627 backstop. It recommended committing straight away (the work was still uncommitted). It assessed the limitation: with different as_of values in parallel, the final latest version is still right, but an extra version can be stored, and with the flag off a correction can slip past it. That undermines the "safe rollout" guarantee, so it recommended fixing it with a per-reference `sp_getapplock` in the transaction, and wrote `docs/prompts/04b-serialise-per-trade.md`. It also noted that Claude Code had stopped Docker Desktop.
 **What I did with it:** 
 **Why:** 
+
+## 063 · 2026-12-03 15:52 · Claude Code · Serialise ingestion per trade reference
+**Prompt:** "Yes, start 04b" (`docs/prompts/04b-serialise-per-trade.md`). It asked what a lock timeout should leave in IngestionLog, which the spec didn't cover, and I chose a `Rejected` row with a reason, keeping "every message is logged" without a migration.
+**What it produced:** Read, classify and write now run in one transaction holding `sp_getapplock` per external_ref (`ITradeStore.RunExclusivelyAsync`); 503 after 5 seconds; outcome logs moved to after the commit; the 2601/2627 backstop kept; 503 request summaries logged as Warning. On a scratch database (then dropped), the previous commit stored all 10 simultaneous different-as_of messages, even with the flag off; with the fix, nothing was stored out of order, flag off stored one version per new reference, the 13 cases still passed, and the timeout and backstop were exercised. Build had 0 warnings and 0 errors; there are no automated tests yet.
+**What I did with it:** 
+**Why:** 

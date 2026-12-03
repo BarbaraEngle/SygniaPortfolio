@@ -8,6 +8,7 @@ using Portfolio.Application.Trades;
 using Portfolio.Infrastructure;
 using Portfolio.Infrastructure.Persistence;
 using Serilog;
+using Serilog.Events;
 using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -54,7 +55,15 @@ var app = builder.Build();
 
 // First, so that every log line of a request, including the request summary, carries the correlation ID.
 app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseSerilogRequestLogging();
+// The request summary line is an error for a server failure, except 503: that is an expected, retryable answer
+// (a busy trade, or an unhealthy database, which the health check logs as an error itself).
+app.UseSerilogRequestLogging(options => options.GetLevel = (context, _, exception) =>
+    context.Response.StatusCode switch
+    {
+        StatusCodes.Status503ServiceUnavailable when exception is null => LogEventLevel.Warning,
+        >= StatusCodes.Status500InternalServerError => LogEventLevel.Error,
+        _ => exception is null ? LogEventLevel.Information : LogEventLevel.Error
+    });
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

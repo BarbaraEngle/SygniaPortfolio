@@ -25,10 +25,15 @@ public sealed record SubmitTradeCommand(
 /// The version created (Accepted, Correction) or the stored version with the same as_of (Duplicate, Conflict).
 /// Null for Ignored and Rejected.
 /// </param>
+/// <param name="TimedOut">
+/// The message was not processed because another one for the same trade held the lock too long. It is
+/// recorded as Rejected, and the sender can send it again.
+/// </param>
 public sealed record TradeIngestionResult(
     IngestionOutcome Outcome,
     string? ExternalRef,
     DateTime? AsOf,
     long? TradeVersionId,
     long IngestionId,
-    string Message);
+    string Message,
+    bool TimedOut = false);
