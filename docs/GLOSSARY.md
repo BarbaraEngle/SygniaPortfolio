@@ -1,0 +1,58 @@
+# Glossary
+
+Domain terms used in the assignment, in plain language.
+
+## Trades and instruments
+
+| Term | Meaning | In the assignment |
+|---|---|---|
+| Trade | One instruction to buy or sell a quantity of a security at a price. | Each trade submission to the API. |
+| Security | Any tradeable investment, e.g. a share, bond or fund unit. Not IT security. | Same thing as "instrument". |
+| Instrument | The thing being traded; another word for security. | `instrument` field; an Instruments reference table. |
+| Share (equity) | A piece of ownership in a company. | AAPL (Apple) in the example. |
+| ISIN | International Securities Identification Number: a 12-character ID that uniquely identifies a security worldwide. | `isin`, e.g. US0378331005 = Apple. A natural key. |
+| Symbol / ticker | Short trading name for a security. Not guaranteed unique across markets. | `symbol`, e.g. AAPL. |
+| Side | Direction of the trade: BUY adds to holdings, SELL reduces them. | `side`. |
+| Quantity | Number of units (shares) traded. | `quantity`. |
+| Price | Price per unit at which the trade happened. | `price` on the trade. |
+| Trade date | The day the trade happened. | `trade_date`. |
+| Account | The investor account that owns the holdings. | `account_id`. |
+| Administration system | The upstream system of record that processes and sends trades. | Source of the trade messages. |
+| External reference | The administration system's own ID for a trade. | `external_ref`; used to detect re-sends and corrections. |
+
+## Versions, re-sends and corrections
+
+| Term | Meaning | In the assignment |
+|---|---|---|
+| As-of | When the administration system issued this version of a record; a version timestamp. | `as_of`. |
+| Re-send / duplicate | The same trade sent again with the same or an earlier as-of. Must not be applied twice. | Ignore it, but log it. |
+| Correction | The same trade sent with a later as-of and changed details (e.g. quantity). Replaces the earlier version. | Update results; keep the old version. |
+| Idempotency | Processing the same message more than once has the same effect as processing it once. | Core requirement for re-sends. |
+| Audit trail | A permanent record of every version received and what was done with it. | Keep all trade events, not just the latest. |
+| Effective-dated / latest version | Picking the version of a record that was current at a given point in time. | Task 2 SQL "as-of cutoffs". |
+
+## Portfolio and valuation
+
+| Term | Meaning | In the assignment |
+|---|---|---|
+| Portfolio | Everything an account holds. | Per `account_id`. |
+| Position / holding | The quantity of one instrument an account holds: total bought minus total sold. | One row per instrument in the snapshot. |
+| Snapshot | A picture of a portfolio on a given date: positions and their values. | Snapshot endpoint for an account and date. |
+| Valuation | Working out what holdings are worth. | Quantity x price. |
+| Market price | The price of a security on a given day, from a price feed rather than from a trade. | Prices reference data, e.g. AAPL = 186.00 on 2025-03-01. |
+| Market value | Quantity held x market price for the day. | 120 x 186.00 = $22,320.00. |
+| Cost / cost basis | What was paid to acquire the holdings. | 120 x 185.40 = $22,248.00. |
+| Average cost (unit cost) | Total cost / quantity held; the simplified cost basis the brief suggests. | 185.40 per share in the example. |
+| Unrealised P/L | Profit or loss on holdings not yet sold: market value minus cost. | +$72.00 in the example; Task 2. |
+| Realised P/L | Profit or loss locked in when holdings are sold. | Not required, but SELLs raise it. |
+
+## Currency and cash
+
+| Term | Meaning | In the assignment |
+|---|---|---|
+| Base currency | The currency everything is reported in. | Fixed to USD. |
+| FX rate | Exchange rate between two currencies. | Optional. |
+| Currency pair | The two currencies an FX rate converts between, e.g. USD-ZAR 18.72 means $1 = R18.72. | One pair is enough if used. |
+| Cash | Money held in the account (not invested). | Optional. |
+| Fee | A charge that reduces cash, e.g. a brokerage fee. | Optional cash type. |
+| Cash adjustment | A manual correction to the cash balance. | Optional cash type. |

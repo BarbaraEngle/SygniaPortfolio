@@ -1,0 +1,261 @@
+# AI Usage Log
+
+I used AI tools while working on this assignment, as the brief allows.
+This log records the prompts I used, what came back, and what I
+decided to keep, change or reject, and why.
+
+Tools: Claude (claude.ai chat) for planning and review; Claude Code for implementation.
+
+---
+
+## Entry template
+**Date / time:**
+**Tool:**
+**Prompt:** (verbatim or close to it)
+**What it produced:** (one or two lines)
+**What I did with it:** kept / changed / rejected
+**Why:** (your reasoning, which is the part reviewers care about)
+
+---
+
+## 001 · 2026-12-02 17:54 · Claude chat · First read of the brief
+**Prompt:** Uploaded the assignment PDF and the Sygnia Senior .NET Developer job description, with no other instructions.
+**What it produced:** A summary of both tasks and the deliverables. It asked how I wanted help (build it, design plan, review my work, or video prep) and what I had installed locally. I chose "Review my work" and told it I have SQL Server / LocalDB and the .NET 11 SDK. It then listed the areas a reviewer would likely check: event log vs current state, idempotency keyed on `as_of`, a unique index for concurrent re-sends, as-of cutoffs, feature-flag rollback behaviour, decimal precision, and testing against real SQL Server rather than EF InMemory.
+**What I did with it:** 
+**Why:** 
+
+## 002 · 2026-12-02 17:58 · Claude chat · Checking the .NET version requirement
+**Prompt:** "Please review the documents for me, I thought it said C# on .Net 8 or later." (I also pasted the OfferZen invitation email.)
+**What it produced:** Confirmed that the brief specifies .NET 8 only, in two places, and that neither the email nor the JD says "or later". It pointed out that .NET 8 reached end of support on 10 Nov 2026 and that .NET 10 is the current LTS. It suggested asking the recruiter whether .NET 10 is acceptable and falling back to .NET 8 as written if no answer came. It also flagged the email's requirement to include the AI prompts used.
+**What I did with it:** 
+**Why:** 
+
+## 003 · 2026-12-02 18:04 · Claude chat · Setting up this log
+**Prompt:** "I am just getting ready now, but when I start I would like to keep a running log. I was thinking of switch to Claude Code when I begin the actual coding. I will get a plan and small requirements spec here. Will a single file be saved to this project folder?" Follow-up: "what do you mean 'with a template'", then "okay, thank you. please do that."
+**What it produced:** A recommendation to keep the log in the repo root, not in the claude.ai Project, so Claude Code can see it and it is submitted with the code. It also suggested putting the plan and spec in `docs/PLAN.md` and `docs/SPEC.md`, telling Claude Code explicitly to append to this log, and watching for OneDrive file locks on `.git`, `bin` and `obj`. Then it created this file.
+**What I did with it:** 
+**Why:** 
+
+## 004 · 2026-12-02 18:41 · Claude chat · Starting the plan
+**Prompt:** "I have just reread the assignment specification. Here a my initial thoughts. Can we include them in a plan.md. 1. I have not ever worked in trading so: I need to find out what a trade includes. 2. I need to investigate what a daily portfolio snapshot means."
+**What it produced:** Created `docs/PLAN.md`. My two points are the first section, "Understand the domain". It also added sections for open questions (the .NET version), design, build steps, and a deliverables checklist taken from the brief.
+**What I did with it:** 
+**Why:** 
+
+## 005 · 2026-12-02 18:42 · Claude chat · Learning the trading domain
+**Prompt:** "Yes please. I get that it is to do with currencies?" (in reply to the offer to explain trades and daily portfolio snapshots)
+**What it produced:** A correction: trades here are mainly about buying and selling shares, and currency only matters for the optional FX part. It explained each trade field, the difference between trade_date and as_of, how re-sends differ from corrections, and what positions, market value and unrealised P/L mean. It worked an example from the brief's data: market value $22,320.00, cost $22,248.00, unrealised P/L +$72.00. It added these notes to `docs/PLAN.md`.
+**What I did with it:** 
+**Why:** 
+
+## 006 · 2026-12-02 18:45 · Claude chat · Clarifying "security"
+**Prompt:** "What do you mean by security"
+**What it produced:** An explanation that in finance a "security" is a tradeable investment, such as a share, bond or fund unit, and has nothing to do with IT security. The brief's "instrument" means the same thing, and an ISIN identifies one security.
+**What I did with it:** 
+**Why:** 
+
+## 007 · 2026-12-02 18:47 · Claude chat · Domain glossary
+**Prompt:** "Could we create a dictionary table, listing these domain phrases?"
+**What it produced:** `docs/GLOSSARY.md`, a table of the trading terms from the brief grouped into trades and instruments, versions/re-sends/corrections, portfolio and valuation, and currency and cash. Each term has a plain-language meaning and where it appears in the assignment. It also linked the glossary from `docs/PLAN.md`.
+**What I did with it:** 
+**Why:** 
+
+## 008 · 2026-12-02 18:49 · Claude chat · Technology table
+**Prompt:** "Great. Could we also have a table that lists the technologies we are going to use?"
+**What it produced:** A "Technologies" section in `docs/PLAN.md`. Each technology is marked Required (named in the brief), Proposed (to confirm) or Optional. Proposed: EF migrations, Serilog, Microsoft.FeatureManagement, Swagger, xUnit + WebApplicationFactory, LocalDB for tests (not EF InMemory; no Docker), and a .http/PowerShell demo. Optional: Blazor UI.
+**What I did with it:** 
+**Why:** 
+
+## 009 · 2026-12-02 18:51 · Claude chat · Confirming technology choices
+**Prompt:** "EF Core migrations - yes / logs - Serilog / I will need to find out more about Microsoft.Feature Management. This is the first I have heard about it. / Swagger (Open AI) - yes / xUnt - Yes / .http file for demo."
+**What it produced:** Updated the Technologies table in `docs/PLAN.md`: EF migrations, Serilog, Swagger, xUnit and the .http demo are marked Decided, and the feature flag is marked To research, with a matching item under Open questions. It clarified that Swagger is OpenAPI (an API description standard), not OpenAI, and gave a short introduction to Microsoft.FeatureManagement.
+**What I did with it:** 
+**Why:** 
+
+## 010 · 2026-12-02 18:54 · Claude chat · Time and precision rules
+**Prompt:** "Also to be noted - Time is in ISO 8601 UTC and currencies rounded to 2 decimals in responses. The spec says use the precision you consider appropriate internally and document it. I need to investigate that."
+**What it produced:** A "Rules from the brief" list under Open questions in `docs/PLAN.md`, with two research items: internal precision, and handling UTC time. It also suggested points to look into: C# decimal vs double, SQL decimal(p,s) sizes, rounding mode, and DateTimeOffset/DateOnly vs datetime2/date.
+**What I did with it:** 
+**Why:** 
+
+## 011 · 2026-12-02 18:56 · Claude chat · Precision approach
+**Prompt:** "Precision - it states that it can be rounded in responses. So the database entries will be precise and only rounded for sending."
+**What it produced:** Agreed and recorded the decision in `docs/PLAN.md`: full precision in storage and calculations, rounding to 2 decimals only in API responses. It noted three things still to decide: how much precision "precise" means (a SQL decimal column still has a fixed scale), the rounding rule, and whether the Task 2 SQL rounds its output.
+**What I did with it:** 
+**Why:** 
+
+## 012 · 2026-12-02 18:56 · Claude chat · Understanding cost basis
+**Prompt:** "I also need to understand what the line Cost bases can be simplied means."
+**What it produced:** An explanation of cost basis (what was paid for the shares still held) and of why the brief suggests average cost per instrument per account rather than lot-based methods like FIFO. A worked example (BUY 100 @ $10, BUY 100 @ $20, SELL 50 @ $25) shows average cost giving $15.00 unit cost and $500 realised P/L, while FIFO gives $16.67 and $750. It noted that SELLs don't change the average, raised the open questions of oversells and resetting at zero, and pointed out that corrections favour calculating from the trade history. Added to `docs/PLAN.md`.
+**What I did with it:** 
+**Why:** 
+
+## 013 · 2026-12-02 19:00 · Claude chat · Build order
+**Prompt:** "I would like to start with the SQL Deep dive. That would mean designing and implementing the entities and database setup first. Do you agree that this is a good approach?"
+**What it produced:** Agreement, with caveats. Data-first suits this assignment because correctness depends on the data model. The caveats: seed data must include a re-send and a correction so the SQL is tested beyond the happy path; work out expected numbers by hand first; timebox Task 2; and decide whether the snapshot endpoint reuses the stored procedure. It wrote a 10-step build order into `docs/PLAN.md`.
+**What I did with it:** 
+**Why:** 
+
+## 014 · 2026-12-02 19:03 · Claude chat · Security approach
+**Prompt:** "Security is very important. Do I include a IDP? I need to use SQL Security for the database, because I cannot assume that this is on Windows."
+**What it produced:** A recommendation not to integrate a full identity provider. The brief doesn't ask for one and it makes the project harder for reviewers to run. Instead: no auth or a simple API key, plus a production design in SOLUTION.md (OAuth2 client credentials via an IdP). It pointed out that LocalDB is itself Windows-only, so the connection string should come from configuration, with a SQL-auth example in the README for Docker/Linux/macOS and passwords kept in user-secrets or environment variables. Added a Security section to `docs/PLAN.md`.
+**What I did with it:** 
+**Why:** 
+
+## 015 · 2026-12-02 19:05 · Claude chat · LocalDB vs Docker
+**Prompt:** "Is LocalDB stated in the spec? Maybe we could use Docker?"
+**What it produced:** Confirmed that the brief only says "SQL Server"; LocalDB was Claude's suggestion because I already had it installed. It compared Docker (cross-platform, one `docker compose up` for reviewers, SQL auth, enables Testcontainers) with LocalDB (no install, but Windows only). It suggested Docker as the main path, with the connection string kept configurable so LocalDB still works. The Database and Test database rows in `docs/PLAN.md` now say "to decide" and "real SQL Server".
+**What I did with it:** 
+**Why:** 
+
+## 016 · 2026-12-02 19:06 · Claude chat · Docker confirmed
+**Prompt:** "I have Docker already installed."
+**What it produced:** Updated `docs/PLAN.md`: SQL Server in Docker via docker-compose is the decided local setup, with LocalDB as a configurable Windows fallback, and Testcontainers for SQL Server is the decided test database. It suggested checking that Docker Desktop runs Linux containers before starting.
+**What I did with it:** 
+**Why:** 
+
+## 017 · 2026-12-03 08:53 · Claude chat · Architecture and switching to Claude Code
+**Prompt:** "I am going to use Clean Architecture for the solution. So, the first thing I need to do is create an empty solution file. Do I switch to Claude Code now, and then come back here for questions?"
+**What it produced:** Agreed to use Claude Code for implementation and this chat for design questions and reviews. It suggested a lean Clean Architecture (Domain, Application, Infrastructure, Api, plus tests) sized to a 4-hour brief, a CLAUDE.md that points Claude Code to the plan, glossary and logging rules, and keeping the data-model design step before the EF code.
+**What I did with it:** 
+**Why:** 
+
+## 018 · 2026-12-03 08:59 · Claude chat · CLAUDE.md for Claude Code
+**Prompt:** "Okay." (agreeing to the offer to write a CLAUDE.md before switching to Claude Code)
+**What it produced:** `CLAUDE.md` in the repo root. It points Claude Code to the plan, glossary and brief; lists the decided technologies (.NET 8 pinned to SDK 8.0.422, Docker SQL Server with SQL auth, EF migrations, Serilog, Swagger, xUnit + Testcontainers, lean Clean Architecture) and the data rules (UTC, decimal, round only in responses). It tells Claude Code to stop and ask before making undecided design choices, not to create entities before the data model is agreed, and to append to `AI_USAGE.md` after each step, leaving my reasoning fields blank.
+**What I did with it:** 
+**Why:** 
+
+## 019 · 2026-12-03 09:00 · Claude chat · First data model proposal
+**Prompt:** "You are correct. I should do the sketch first. How would you see it?"
+**What it produced:** A proposed data model: Instruments, Prices, an append-only TradeVersions table (unique on ExternalRef + AsOf, with the current version chosen as the latest AsOf), and an IngestionLog recording every message received with its outcome. FX and cash are optional. It walked through the brief's example (initial, re-send, correction), compared append-only versions with a current-plus-history design, and listed decisions for me to make: the snapshot's as-of cutoff meaning, whether corrections can change account/instrument, same-AsOf-different-payload, and whether to have an Accounts table.
+**What I did with it:** 
+**Why:** 
+
+## 020 · 2026-12-03 09:14 · Claude chat · Data model decisions
+**Prompt:** "1. Use the parameter - the fuller version. 2. Please elaborate? 3. In this model it will work, but please log as an assumption made because of this being an assessment, not what you would do in a real environment. 4. An Account table 5. Yes, I agree"
+**What it produced:** Recorded the agreed data model in `docs/PLAN.md` (Accounts, Instruments, Prices, TradeVersions, IngestionLog) and decisions 1, 3, 4 and 5. Decision 3 went into a new Assumptions list for SOLUTION.md, marked as an assessment simplification. It explained the same-AsOf-different-payload case: the options (first wins, last wins, reject as conflict), detecting it with a hash of normalised business fields, and suggested HTTP status codes per outcome. It also raised a new question: how to handle an unknown account or ISIN.
+**What I did with it:** 
+**Why:** 
+
+## 021 · 2026-12-03 09:17 · Claude chat · Conflict handling decided
+**Prompt:** "Yes - reject as a conflict."
+**What it produced:** Updated `docs/PLAN.md`: same ExternalRef + AsOf with different contents is rejected with 409 and logged as Conflict. TradeVersions gains a PayloadHash column (SHA-256 of normalised business fields). The IngestionLog outcomes are now Accepted, Correction, Duplicate, Ignored, Conflict and Rejected, and an outcome-to-HTTP-status table was added.
+**What I did with it:** 
+**Why:** 
+
+## 022 · 2026-12-03 09:18 · Claude chat · Unknown account or ISIN
+**Prompt:** "Answer to your new question - reject it with 422. It is not the job of this code to create accounts."
+**What it produced:** Recorded decision 6 in `docs/PLAN.md`: an unknown account or ISIN is rejected with 422 and logged in IngestionLog as Rejected. IngestionLog gained a RejectionReason column. The data model is marked as agreed.
+**What I did with it:** 
+**Why:** 
+
+## 023 · 2026-12-03 09:23 · Claude chat · Claude Code refresher
+**Prompt:** "Now I need a quick refresher on using Claude Code. Can you walk me through getting started with this project and choosing the correct options?"
+**What it produced:** A walkthrough based on the official Claude Code docs: install/check on Windows, start it from the Sygnia folder in the VS Code terminal, skip /init because CLAUDE.md already exists, start in plan mode for the first task, then use manual mode to approve each step and review with git diff. It also covered useful commands (Esc, /clear, /help) and what to check after each session.
+**What I did with it:** 
+**Why:** 
+
+## 024 · 2026-12-03 09:34 · Claude chat · Where the code lives
+**Prompt:** "Should I create a separate folder for code? or should I leave everything in the main Sygnia folder?"
+**What it produced:** A recommendation for a separate repo folder outside OneDrive (e.g. C:\dev\sygnia-portfolio) that holds only what gets submitted: code, CLAUDE.md, AI_USAGE.md and docs/. The OneDrive Sygnia folder keeps the application material (brief, JD, emails). This avoids OneDrive file locks on bin/obj/.git, and the PDFs can't be committed by accident. CLAUDE.md would need to point to the brief's new location.
+**What I did with it:** 
+**Why:** 
+
+## 025 · 2026-12-03 09:39 · Claude chat · Moving to the repo folder
+**Prompt:** "I have created a new folder called c:\Dev\Sygnia"
+**What it produced:** Copied `CLAUDE.md`, `AI_USAGE.md` and `docs/` from the OneDrive Sygnia folder into `C:\Dev\Sygnia`, which is now the repo. Updated `CLAUDE.md` to give the brief's full OneDrive path and say it must not be copied into the repo. The OneDrive copies are left in place as a backup.
+**What I did with it:** 
+**Why:** 
+
+
+## 026 · 2026-12-03 09:49 · Claude Code · Planning the skeleton and data layer
+**Prompt:** "Read CLAUDE.md and docs/PLAN.md. Plan the following: create the solution and the five projects (Domain, Application, Infrastructure, Api, Tests) with global.json, .gitignore (excluding the two Sygnia PDFs, bin/, obj/ and secrets) and docker-compose.yml for SQL Server. Then implement the entities and DbContext from the agreed data model in PLAN.md section 4 and create the first migration. No seed data or endpoints yet." Follow-up: answered four questions (DateTime + datetime2(7); nullable typed ExternalRef/AsOf in IngestionLog; enums as readable strings; CHECK constraints and no cascade deletes) and approved the plan.
+**What it produced:** A plan, after asking about four details the data model did not cover. The decisions were added to `docs/PLAN.md` section 4, the "Time" open item was closed, and build step 3 now says SQL Server in Docker instead of LocalDB.
+**What I did with it:** 
+**Why:** 
+
+## 027 · 2026-12-03 09:49 · Claude Code · Repository files
+**Prompt:** Same prompt as 026 (approved plan, step 2).
+**What it produced:** `global.json` (SDK 8.0.422, latestFeature), `.gitignore` (.NET template plus PDFs, the job description, bin/, obj/, secrets), `docker-compose.yml` for SQL Server 2022 with the SA password read from `.env`, and `.env.example`.
+**What I did with it:** 
+**Why:** 
+
+## 028 · 2026-12-03 09:52 · Claude chat · Connection string vs user secrets for reviewers
+**Prompt:** "User secrets for storing the connection string. How will the people assessing my work be able to use it?"
+**What it produced:** It explained that user secrets are stored per machine, so reviewers wouldn't have them. Its recommendation: the local Docker SQL Server password is a throwaway dev value, not a real secret, so put it in appsettings.Development.json (matching docker-compose), keep appsettings.json free of credentials, and allow overrides via user-secrets or environment variables. Testcontainers generates its own password for tests. Alternative: a gitignored .env file with a committed .env.example. Document the production approach (Key Vault / environment variables / managed identity) in SOLUTION.md, and use a password that meets SQL Server's complexity rules.
+**What I did with it:** 
+**Why:** 
+
+## 029 · 2026-12-03 09:55 · Claude chat · No user secrets
+**Prompt:** "So I don't need user secret in this scenario?"
+**What it produced:** Confirmed that user secrets aren't needed: the dev-only Docker password goes in `docker-compose.yml` and `appsettings.Development.json`, environment variables can still override it, and Testcontainers handles the tests. Updated the Database auth item in `docs/PLAN.md` and the SQL Server line in `CLAUDE.md` to match.
+**What I did with it:** 
+**Why:** 
+
+## 030 · 2026-12-03 09:55 · Claude Code · Solution and projects
+**Prompt:** Same prompt as 026 (approved plan, step 3).
+**What it produced:** `Portfolio.sln` with Domain, Application, Infrastructure, Api and Tests projects and their references. Removed the template samples, added EF Core 8.0.34 packages and a local `dotnet-ef` 8.0.34 tool manifest.
+**What I did with it:** 
+**Why:** 
+
+## 031 · 2026-12-03 09:55 · Claude Code · Entities and DbContext
+**Prompt:** Same prompt as 026 (approved plan, step 4).
+**What it produced:** Entities and enums in Domain; `PortfolioDbContext`, entity configurations, UTC and BUY/SELL converters and `AddInfrastructure` in Infrastructure. The connection string comes from user-secrets or an environment variable.
+**What I did with it:** 
+**Why:** 
+
+## 032 · 2026-12-03 09:55 · Claude Code · First migration and verification
+**Prompt:** Same prompt as 026 (approved plan, step 5 and verification).
+**What it produced:** Migration `InitialCreate`, applied to SQL Server in Docker (random local password in `.env` and user-secrets). Checked columns, indexes, check constraints and foreign keys; a duplicate (ExternalRef, AsOf), a zero quantity and deleting a referenced account were all rejected. Build had 0 warnings and 0 errors, Swagger returned 200, and there are no tests yet.
+**What I did with it:** 
+**Why:** 
+
+## 033 · 2026-12-03 09:56 · Claude chat · History of user secrets
+**Prompt:** "Also, isn't user secret relatively new? Did it exist in .Net 8?"
+**What it produced:** Explained that user secrets (the Secret Manager) have existed since ASP.NET Core 1.0 in 2016, so .NET 8 fully supports them. It is classic .NET Framework that lacks them built in (4.7.1+ can add them through configuration builders). It noted that this ties into the .NET Framework 4.8 vs modern .NET comparison the brief asks for in SOLUTION.md.
+**What I did with it:** 
+**Why:** 
+
+## 034 · 2026-12-03 09:57 · Claude chat · Switching to Visual Studio
+**Prompt:** "I would like to work in Visual Studio. How would this affect my setup now?"
+**What it produced:** The effects on the setup: Claude Code has no Visual Studio extension, so run it in a separate terminal and set VS to reload externally changed files (and save before Claude edits); keep VS updated for SDK 8.0.4xx; .http files and Test Explorer work natively; use the dotnet CLI (not Package Manager Console) for migrations so the README works anywhere; avoid VS Docker orchestration projects; and create a classic .sln with the pinned SDK. Added a Tooling section to `CLAUDE.md` and an IDE row to the technology table in `docs/PLAN.md`.
+**What I did with it:** 
+**Why:** 
+
+## 035 · 2026-12-03 10:02 · Claude chat · Connection string missing from appsettings.Development.json
+**Prompt:** "The connection string doesn't appear in appsettings.development.json."
+**What it produced:** A review of what Claude Code built. It had followed the earlier user-secrets/.env approach (its session started before decision 029 was made), so the connection string is only in my local user secrets and the SA password only in a gitignored `.env`. A reviewer who clones the repo would have neither, and the app would not start. It gave a prompt for Claude Code to align with the decision: a fixed dev password in docker-compose and appsettings.Development.json, UserSecretsId removed, local user secrets cleared, and the Docker volume recreated, because SQL Server keeps the old SA password in its existing volume. It also renumbered this log, because chat and Claude Code entries written at the same time had duplicate numbers (now 001–035 in order).
+**What I did with it:** 
+**Why:** 
+
+## 036 · 2026-12-03 10:05 · Claude chat · Pasting prompts into Claude Code
+**Prompt:** "I can't copy and paste the prompt into the developer powershell prompt?"
+**What it produced:** Saved the prompt as `docs/prompts/01-connection-string-fix.md`, so Claude Code can be told to follow the file. That avoids multi-line pasting and keeps a record of the exact prompt. It also gave alternatives: Windows Terminal with Ctrl+V or right-click, or Shift+Enter for new lines when typing.
+**What I did with it:** 
+**Why:** 
+
+## 037 · 2026-12-03 10:13 · Claude chat · Claude Code wanted to kill a process
+**Prompt:** Shared a screenshot. Claude Code's build was blocked by a process (PID 18936) holding the API's DLLs. It identified the process as a leftover of its own smoke test on port 5099 and tried `Stop-Process -Force`; I interrupted it.
+**What it produced:** Explained that a running copy of the API locks its DLLs, which blocks the build. Stopping a leftover test run is safe, but first check it isn't my own Visual Studio debug session (if it is, stop debugging with Shift+F5). It gave a command to confirm what PID 18936 is and suggested asking Claude Code to stop its test runs when it finishes them.
+**What I did with it:** 
+**Why:** 
+
+## 038 · 2026-12-03 10:22 · Claude chat · Locked process and bin/obj folders
+**Prompt:** "I'm getting frustrated now. I cannot stop it and I cannot delete the bin and obj folders to continue."
+**What it produced:** Steps to release the locks, in order: close Visual Studio and Claude Code, shut down the .NET build servers, force-stop every dotnet/Portfolio.Api process (from an Administrator PowerShell if access is denied), use Task Manager's "End process tree", and restart Windows as a last resort. Then delete bin/obj and rebuild. It reassured me that no code or data is at risk.
+**What I did with it:** 
+**Why:** 
+
+## 039 · 2026-12-03 10:30 · Claude Code · Connection string fix verified
+**Prompt:** "The locked process is gone. Continue with docs/prompts/01-connection-string-fix.md from step 4."
+**What it produced:** Confirmed steps 1–3 were in place, recreated the Docker volume and applied `InitialCreate` to the new database. Build had 0 warnings and 0 errors (no tests yet). The API started in Development with no user secrets or `.env`, Swagger returned 200, and it was stopped afterwards. Also fixed a line break in `Portfolio.Api.csproj`.
+**What I did with it:** 
+**Why:** 
+
+
+## 040 · 2026-12-03 10:31 · Claude Code · README run steps
+**Prompt:** "No, README steps" (in reply to whether the API should apply migrations automatically at startup in Development).
+**What it produced:** `README.md` with prerequisites, the run steps (docker compose, tool restore, `dotnet ef database update`, `dotnet run`) and configuration notes. Recorded in `docs/PLAN.md` that the API does not migrate at startup. Ran the four commands (database already up to date); Swagger returned 200 and the API was stopped.
+**What I did with it:** 
+**Why:** 
