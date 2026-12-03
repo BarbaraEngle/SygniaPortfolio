@@ -56,8 +56,8 @@ Example: BUY 100 @ $10, BUY 100 @ $20, then SELL 50 @ $25.
 - Average cost: BUYs change the average; SELLs reduce quantity but **not** the average unit cost.
 - "Per instrument per account" = one average for each account + instrument pair.
 - Simplification: no tracking of individual purchase lots.
-- [ ] Decide: what if a SELL exceeds the quantity held (reject, or allow a negative position)?
-- [ ] Decide: if a position goes to zero and is bought again, does the average reset? (Normally yes.)
+- [x] Decided: a SELL that exceeds the quantity held is **accepted**, and a warning is logged. Enforcing trading rules is not this service's job; the administration system is the system of record. The snapshot shows the negative position.
+- [x] Follows from the unit-cost decision (simple weighted average of all BUYs): the average does **not** reset when a position goes to zero and is bought again. Accepted simplification; a running average would reset. Note in SOLUTION.md.
 - Because corrections can change earlier trades, calculating cost from the trade history each time is safer than storing a running average that would need fixing.
 
 **Currency/FX** is optional: snapshot is always USD; FX only needed if something is priced in another currency (USD-ZAR 18.72 means $1 = R18.72).
@@ -68,7 +68,12 @@ Example: BUY 100 @ $10, BUY 100 @ $20, then SELL 50 @ $25.
 ## 2. Open questions
 
 - [x] .NET version: **.NET 8**, as the brief specifies. Asked the recruiter (Shanique) on 2026-12-02 whether .NET 10 is acceptable; no reply by 2026-12-03 morning, so proceeding with .NET 8. Note in SOLUTION.md that .NET 8 reached end of support on 10 Nov 2026 and how to move to .NET 10.
-- [ ] Feature flag: research Microsoft.FeatureManagement vs a plain config setting (IOptionsMonitor) and decide.
+- [x] Feature flag: **Microsoft.FeatureManagement**, flag `TradeCorrections` (config `"FeatureManagement": { "TradeCorrections": true }`, reloads without restart).
+  - **On**: full behaviour per the outcome table.
+  - **Off ("corrections held")**: new trades, duplicates, stale and conflicts behave as normal. A later-as_of message is **not applied**: it's logged in IngestionLog with its payload, Outcome = `Ignored`, RejectionReason "Corrections disabled", 200 OK. Held corrections can be replayed later from the stored payload.
+  - **Never flagged**: duplicate protection (unique index + hash check) is a safety guarantee and always on.
+  - **Logging**: flag state logged at startup; when a correction is held, the log records what would have been applied (old vs new values).
+  - **Not built (SOLUTION.md)**: per-account targeting / percentage rollout via a FeatureManagement targeting filter, and a replay endpoint for held corrections.
 
 ---
 
@@ -102,7 +107,7 @@ Status: **Required** = named in the brief; **Decided** = my choice, confirmed; *
 | Task 2 SQL | T-SQL stored procedure or view, plus index DDL | Required | Snapshot with unit cost and unrealised P/L. Deployed via a migration or a script. |
 | Source control | Git + GitHub | Required | Repo public or shared with submissions@offerzen.com. |
 | Logging | Microsoft.Extensions.Logging + Serilog (structured JSON) | Decided | Structured, operationally useful logs. |
-| Feature flag | Microsoft.FeatureManagement (or IOptionsMonitor config) | To research | Safe rollout/disable of duplicate/correction handling. |
+| Feature flag | Microsoft.FeatureManagement | Decided | Flag `TradeCorrections` controls applying corrections only. Duplicate protection is always on. |
 | API docs | Swagger / OpenAPI (Swashbuckle) | Decided | Lets reviewers try the API in a browser. |
 | Testing | xUnit + WebApplicationFactory | Decided | One end-to-end test (submit, re-send, correct, snapshot). |
 | Test database | Testcontainers for SQL Server | Decided | Real SQL Server in a throwaway container per test run. Not EF InMemory, which doesn't enforce unique indexes. |
@@ -207,6 +212,8 @@ Optional: FxRates, CashTransactions (not created yet).
 - **Indexes** (approved 2026-12-03), defined in the EF configuration: new `(AccountId, ExternalRef, AsOf)`, which replaces the `AccountId` foreign key index; the unique `(ExternalRef, AsOf)` index now INCLUDEs `AccountId, InstrumentId, Side, Quantity, Price, TradeDate`. The migration rebuilds the unique index with `DROP_EXISTING = ON` so uniqueness is never absent. The Prices primary key is enough for the price lookup.
 
 ### Assumptions (copy to SOLUTION.md)
+- **Times without a time zone** (`as_of` with no `Z` or offset) are assumed to be UTC, as the brief says times are UTC. In production I would reject them with 400, because guessing a time zone in financial data causes off-by-hours errors. Times with an offset are converted to UTC.
+- **Oversells**: a SELL larger than the current holding is accepted and logged as a warning; the position can go negative and shows in the snapshot. Enforcing trading rules belongs to the administration system (the system of record), not this service. A correction that reduces an earlier BUY can also make a position negative, so rejecting at ingestion couldn't guarantee non-negative positions anyway.
 - **Unit cost** is the weighted average of all BUYs up to the snapshot date (total BUY cost / total BUY quantity). SELLs reduce quantity but not unit cost. This differs from a running average only when BUYs follow SELLs; chosen because it is set-based and easy to verify.
 - **Missing price**: if an instrument has no price on or before the snapshot date, it is still listed (quantity, unit cost, cost) with null market value and unrealised P/L; the total covers priced instruments only and the response flags unpriced positions.
 - **Seed data** is loaded with an EF migration (`HasData`). Seeded trade versions bypass ingestion, so they have no IngestionLog rows. See `docs/SEED_DATA.md`.
@@ -223,9 +230,9 @@ Approach: data model first, then the Task 2 SQL, then the API. The data model is
 3. [x] **EF Core entities + first migration** (SQL Server in Docker).
 4. [x] **Seed data** (designed in docs/SEED_DATA.md): an instrument, prices, and test trades that include a re-send and a later correction, so the SQL is tested beyond the happy path.
 5. [x] **Work out expected numbers by hand** for the seed data (quantity, unit cost, market value, unrealised P/L).
-6. [ ] **Task 2 SQL**: stored procedure + index DDL, deployed through a migration. Check output against the hand-worked numbers.
-7. [ ] **Task 1 API**: trade ingestion (duplicate/correction handling, feature flag, Serilog logging).
-8. [ ] **Snapshot endpoint**: decide whether it calls the stored procedure or uses its own LINQ query.
+6. [x] **Task 2 SQL**: stored procedure + index DDL, deployed through a migration. Check output against the hand-worked numbers.
+7. [x] **Task 1 API: ingestion**: per docs/API_DESIGN.md (duplicate/correction handling, feature flag, Serilog logging, ProblemDetails, correlation ID, health).
+8. [ ] **Snapshot + audit endpoints**: snapshot calls the stored procedure (decided, see docs/API_DESIGN.md D2).
 9. [ ] **End-to-end test** (xUnit): submit, re-send, correct, snapshot.
 10. [ ] **.http demo**, README.md, SOLUTION.md, video.
 

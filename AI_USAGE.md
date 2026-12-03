@@ -343,3 +343,51 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What it produced:** Both indexes in the EF configuration; migration `AddPortfolioSnapshotProcedure` (hand-edited for `DROP_EXISTING`, procedure SQL copied from the `.sql` file). Tested up, down, up and the idempotent script in scratch databases, then applied to Docker. All five cases match `docs/SEED_DATA.md` and TRX-2006 is excluded in A and B. Build had 0 warnings and 0 errors (no tests in the project yet). Recorded the indexes in `docs/PLAN.md`.
 **What I did with it:** 
 **Why:** 
+
+## 055 · 2026-12-03 15:11 · Claude chat · Feature flag explained
+**Prompt:** "Decisions 1 Please elaborate." (the feature flag for duplicate/correction handling)
+**What it produced:** It explained that duplicate protection (the unique index and re-send detection) is a safety guarantee that should never be switched off; the flag should only control the new risky behaviour, applying corrections. It compared what "off" could mean: legacy apply-everything (impossible with the unique index), corrections held (accepted for audit but not applied), and shadow mode (log what would happen). It also compared Microsoft.FeatureManagement with IOptionsMonitor, covered per-account targeting for gradual rollout, and logging the flag state. Recommendation: Microsoft.FeatureManagement, "off" = corrections held and logged, plus targeting if time allows.
+**What I did with it:** 
+**Why:** 
+
+## 056 · 2026-12-03 15:15 · Claude chat · Feature flag decided
+**Prompt:** "Decisions 1. B 2. Microsoft.FeatureManagement 3. Note it"
+**What it produced:** Recorded in `docs/PLAN.md`: Microsoft.FeatureManagement with a `TradeCorrections` flag. When it is off, corrections are held (logged with payload as Ignored, "Corrections disabled", 200 OK, and replayable). Duplicate protection is never flagged. The flag state is logged at startup and held corrections log what would have changed. Per-account targeting and a replay endpoint are noted as next steps for SOLUTION.md. The technology table now shows the feature flag as Decided.
+**What I did with it:** 
+**Why:** 
+
+## 057 · 2026-12-03 15:16 · Claude chat · Oversell decision
+**Prompt:** "2. Accept it because it is not the job of this application, and log it."
+**What it produced:** Recorded in `docs/PLAN.md`: a SELL larger than the holding is accepted with a logged warning, and the position can go negative in the snapshot. Added an Assumptions entry for SOLUTION.md explaining why (the administration system is the system of record, and a correction that reduces an earlier BUY could cause a negative position anyway). It pointed out that the snapshot procedure currently omits only zero positions, so negative positions already show.
+**What I did with it:** 
+**Why:** 
+
+## 058 · 2026-12-03 15:18 · Claude chat · Times without a time zone
+**Prompt:** "For the purposes of this assessment, assume it to be UTC."
+**What it produced:** Recorded in `docs/PLAN.md` as an assessment assumption (production would reject with 400); times with an offset are converted to UTC. It flagged an implementation trap: System.Text.Json parses a DateTimeOffset with no offset using the server's local offset (+02:00), which would shift times by two hours. So `as_of` should be bound as DateTime and normalised explicitly. All decisions needed for ingestion are now made.
+**What I did with it:** 
+**Why:** 
+
+## 059 · 2026-12-03 15:19 · Claude chat · API design draft
+**Prompt:** "Yes please" (to drafting the API surface before the ingestion prompt)
+**What it produced:** `docs/API_DESIGN.md` (draft). It covers conventions (/api/v1, snake_case, ProblemDetails, correlation ID), POST /api/v1/trades with the full outcome/HTTP table including the flag-off and race-condition handling, GET snapshot calling the stored procedure with a rounded response shape, a GET trade audit-trail endpoint, /health, which project each part goes in, and the Serilog logging plan. Eight decisions (D1–D8), each with a recommendation.
+**What I did with it:** 
+**Why:** 
+
+## 060 · 2026-12-03 15:22 · Claude chat · API design agreed; ingestion and snapshot prompts
+**Prompt:** "all as recommended."
+**What it produced:** Marked `docs/API_DESIGN.md` as agreed (D1–D8 as recommended) and updated build steps 7–8 in `docs/PLAN.md`. Wrote two Claude Code prompts. `docs/prompts/04-ingestion.md` covers cross-cutting setup, the Domain classifier with an explicit check order (a re-send of v1 after v2 is a Duplicate, not Stale), traps to avoid (raw body, DateTime normalisation, hashing stored IDs, held-correction and oversell warnings), and 13 verification cases, run on a scratch or reset database so ACC-001 stays empty. `docs/prompts/05-snapshot-and-audit.md` covers the stored-procedure reader, rounding rules, the audit endpoint, and verification against SEED_DATA results A/B/C.
+**What I did with it:** 
+**Why:** 
+
+## 061 · 2026-12-03 15:35 · Claude Code · Task 1: trade ingestion API
+**Prompt:** "Follow the instructions in docs/prompts/04-ingestion.md". It asked three questions the spec didn't cover, and I chose the recommended answer for each: reject quantity/price that don't fit decimal(19,6) with 400; return the matched version's `trade_version_id` for Duplicate and Conflict (null for Ignored); replace an unusable `X-Correlation-Id` with a generated one.
+**What it produced:** `POST /api/v1/trades` and `/health`: `TradeVersionClassifier` (Domain), `TradeIngestionService` (Application), EF store (Infrastructure), controller, request parser, correlation-ID middleware, Serilog, ProblemDetails and the `TradeCorrections` flag (Api); the three answers recorded in `docs/API_DESIGN.md`. Verified the 13 cases and extras on a scratch database (then dropped); the concurrent requests exercised the unique-index path. Build had 0 warnings and 0 errors; there are no automated tests yet.
+**What I did with it:** 
+**Why:** 
+
+## 062 · 2026-12-03 15:37 · Claude chat · Review of ingestion
+**Prompt:** Shared Claude Code's ingestion results (13 verification cases plus extras, log samples, choices, and a concurrency limitation it found by reading the code).
+**What it produced:** A review: all 13 cases pass, including real concurrency (10 identical requests gave 1 Accepted and 9 Duplicate, through the unique-index path). The classifier is a clean pure function with the agreed check order, and the store keeps one transaction with a 2601/2627 backstop. It recommended committing straight away (the work was still uncommitted). It assessed the limitation: with different as_of values in parallel, the final latest version is still right, but an extra version can be stored, and with the flag off a correction can slip past it. That undermines the "safe rollout" guarantee, so it recommended fixing it with a per-reference `sp_getapplock` in the transaction, and wrote `docs/prompts/04b-serialise-per-trade.md`. It also noted that Claude Code had stopped Docker Desktop.
+**What I did with it:** 
+**Why:** 
