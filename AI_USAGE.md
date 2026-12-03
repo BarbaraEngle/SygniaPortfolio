@@ -5,6 +5,20 @@ This log records the prompts I used, what came back, and what I
 decided to keep, change or reject, and why.
 
 Tools: Claude (claude.ai chat) for planning and review; Claude Code for implementation.
+The longer prompts given to Claude Code are kept word for word in [docs/prompts/](docs/prompts/).
+
+## At a glance
+| Entries | Stage |
+|---|---|
+| 001–016 | Reading the brief, learning the domain, choosing technologies and security approach |
+| 017–025 | Architecture, data model decisions, setting up the repository and Claude Code |
+| 026–042 | Building the skeleton and first migration; environment fixes (connection string, locked files, SQL instance) |
+| 043–048 | Seed data and hand-worked expected results |
+| 049–054 | Task 2: stored procedure and indexes |
+| 055–060 | Task 1 design: feature flag, oversells, time zones, API design |
+| 061–065 | Task 1 build: ingestion, race-condition fix, snapshot and audit endpoints |
+| 066–070 | End-to-end test and .http demo |
+| 071– | Documentation clean-up and write-up |
 
 ---
 
@@ -437,5 +451,17 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 ## 070 · 2026-12-03 16:20 · Claude Code · The .http demo file
 **Prompt:** "Follow the instructions in docs/prompts/07-http-demo.md"
 **What it produced:** `src/Portfolio.Api/Portfolio.Api.http` (14 requests with expected results, plus the flag-off steps), a "Demo" section in README.md, reset by `dotnet ef database drop --force` then `database update`. A script that reads the .http file ran every request against a reset database and all matched, including the flag-off steps; the database was then reset again. "Send request" in Visual Studio itself was not tried.
+**What I did with it:** 
+**Why:** 
+
+## 071 · 2026-12-03 16:30 · Claude chat · Documentation clean-up and SOLUTION.md draft
+**Prompt:** "Can we clean up the .md files? They are verbose and might be hard to read." (Then chose "Restructure": move decisions into a SOLUTION.md draft and slim the rest. The question about the log was left unanswered, so Claude left the entries and prompts unchanged.)
+**What it produced:** A first-draft `SOLUTION.md` assembled from my recorded decisions: approach, architecture, data model, ingestion rules, feature flag, snapshot rules, performance at volume (indexes, SARGability, partitioning/archival), operability, testing, security, an assumptions table, and .NET Framework 4.8 vs .NET 8. `docs/PLAN.md` cut from about 3,200 to about 400 words (approach, progress, open items, deliverables). `API_DESIGN.md` reduced to the API contract; `SEED_DATA.md` tightened; the worked examples moved into `GLOSSARY.md`. `README.md` restructured with a document map; `CLAUDE.md` updated to the current state. Added an "At a glance" index to this log; the entries and prompt files are unchanged. New open item: confirm "no authentication" or add an API key.
+**What I did with it:** 
+**Why:** 
+
+## 072 · 2026-12-03 16:36 · Claude chat · Authentication decided
+**Prompt:** "authentication - leave as is."
+**What it produced:** Closed the open item in `docs/PLAN.md`: no authentication in the code, so reviewers can run it with no setup; the production approach (OAuth2 client credentials, scopes, protecting the audit endpoint) stays documented in SOLUTION.md §10.
 **What I did with it:** 
 **Why:** 

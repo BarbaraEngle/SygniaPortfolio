@@ -1,6 +1,6 @@
 # Glossary
 
-Domain terms used in the assignment, in plain language.
+Trading terms used in the assignment, in plain language, with two worked examples at the end.
 
 ## Trades and instruments
 
@@ -62,3 +62,23 @@ Domain terms used in the assignment, in plain language.
 | Cash | Money held in the account (not invested). | Optional. |
 | Fee | A charge that reduces cash, e.g. a brokerage fee. | Optional cash type. |
 | Cash adjustment | A manual correction to the cash balance. | Optional cash type. |
+
+## Worked examples
+
+**Valuation** (the brief's trade): BUY 120 AAPL @ 185.40; market price on 2025-03-01 is 186.00.
+| | Calculation | Result |
+|---|---|---|
+| Market value | 120 x 186.00 | 22,320.00 |
+| Cost | 120 x 185.40 | 22,248.00 |
+| Unrealised P/L | 22,320.00 - 22,248.00 | +72.00 |
+
+A correction to 100 shares gives market value 18,600.00 and P/L +60.00. A re-send changes nothing.
+
+**Cost basis methods**: BUY 100 @ 10, BUY 100 @ 20, then SELL 50 @ 25.
+| Method | Unit cost of the 150 left | Realised P/L on the 50 sold |
+|---|---|---|
+| Average cost (used here) | 3,000 / 200 = 15.00 | 50 x (25 - 15) = 500 |
+| FIFO (oldest sold first) | (50 x 10 + 100 x 20) / 150 = 16.67 | 50 x (25 - 10) = 750 |
+
+With average cost, BUYs change the average and SELLs reduce the quantity but not the average.
+

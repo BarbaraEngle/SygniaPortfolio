@@ -1,52 +1,32 @@
 # CLAUDE.md
 
-Instructions for Claude Code working in this repository.
+Instructions for Claude Code in this repository.
 
 ## Project
-Take-home assignment for Sygnia (Senior .NET Developer): a Trade Ingestion and Portfolio Snapshot Service.
-The service ingests trades from an upstream administration system and must not apply re-sent trades twice. Later corrections must update results while keeping an audit trail. It also produces a daily portfolio snapshot in USD.
-
-Read these before starting any task:
-- `docs/PLAN.md`: the plan, decisions, open questions and build order
-- `docs/GLOSSARY.md`: domain terms (trade, ISIN, as_of, position, average cost, unrealised P/L)
-- The assignment brief (kept outside the repo, do not copy it in): `C:\Users\User\OneDrive\Job Interviews\Sygnia\Sygnia  Senior_Developer_Assignment.pdf`
+Take-home assignment for Sygnia (Senior .NET Developer): a trade ingestion and portfolio snapshot service. Read first:
+- `SOLUTION.md`: design, decisions and assumptions
+- `docs/API_DESIGN.md`: the API contract
+- `docs/SEED_DATA.md`: seed data and expected results
+- `docs/PLAN.md`: progress and open items
+- `docs/GLOSSARY.md`: trading terms
+- The brief (outside the repo; never copy it in): `C:\Users\User\OneDrive\Job Interviews\Sygnia\Sygnia  Senior_Developer_Assignment.pdf`
 
 ## Who decides
-I am the developer and I make the design decisions. Implement what has been decided in `docs/PLAN.md`.
-If something is not decided yet, or you think a decision is wrong, **stop and ask me**. Don't choose for me.
-In particular, do not create entities, tables or migrations until the data model has been agreed and written down in `docs/PLAN.md`.
+I make the design decisions. Implement what's documented. If something isn't decided, or you think a decision is wrong, **stop and ask**.
 
-## Decided
-- **.NET 8**, C#, ASP.NET Core Web API. SDK pinned with `global.json` (8.0.422, rollForward latestFeature).
-- **SQL Server in Docker** (docker-compose.yml) with SQL authentication. The dev-only SA password (must meet SQL Server complexity rules, e.g. `Dev_Passw0rd!`) goes in `docker-compose.yml` and `appsettings.Development.json` so reviewers can run with no setup. `appsettings.json` must contain no credentials. Environment variables can override. No user secrets. Never commit any real credential.
-- **Entity Framework Core 8** with **EF Core migrations** for schema and seed data.
-- **Serilog**, structured logging.
-- **Swagger / OpenAPI** (Swashbuckle).
-- **xUnit** + WebApplicationFactory + **Testcontainers for SQL Server**. One end-to-end test. Never EF InMemory.
-- **.http file** for the demo.
-- **Clean Architecture, kept lean**: Domain, Application, Infrastructure, Api, plus one test project. No MediatR, CQRS or generic repository unless I ask for them.
-
-## Tooling
-- I work in **Visual Studio** (the solution must open and build there), with Claude Code in a separate terminal.
-- Use the **dotnet CLI** for commands (`dotnet new`, `dotnet ef`, `dotnet test`), so README instructions work on any OS without Visual Studio.
-- The solution file is a classic `.sln` created with the pinned .NET 8 SDK.
-- Don't add Visual Studio Docker/Compose orchestration projects; `docker-compose.yml` runs SQL Server only.
-
-## Data rules
-- Times are ISO 8601 UTC.
-- Store and calculate at full precision. Round money to 2 decimals **only** in API responses. Totals are calculated from unrounded values, then rounded.
-- Use `decimal`, never `double`, for money, prices, quantities and FX rates.
+## Stack and rules
+- .NET 8 (SDK pinned in `global.json`), ASP.NET Core controllers, EF Core 8 with migrations, SQL Server in Docker, Serilog, Microsoft.FeatureManagement, Swashbuckle.
+- Lean Clean Architecture: Domain, Application, Infrastructure, Api, one test project. No MediatR, CQRS or generic repository.
+- Tests: xUnit + WebApplicationFactory + Testcontainers. Never EF InMemory. Plain xUnit asserts.
+- Data: `decimal`, never `double`. Full precision internally; round money to 2 decimals only in API responses, totals from unrounded values. Times are UTC.
+- Config: the dev-only SQL password lives in `docker-compose.yml` and `appsettings.Development.json`; `appsettings.json` has no credentials; no user secrets.
+- Visual Studio must open and build the solution (classic `.sln`). Use the dotnet CLI for commands so the README works anywhere. No VS Docker orchestration projects.
 
 ## Logging AI usage (required by the assessment)
-After each significant step (new project, feature, migration, fix, test), append an entry to `AI_USAGE.md` using the entry template in that file:
-- Number it after the last entry and include the date and time.
-- Tool: `Claude Code`.
-- Prompt: my prompt, verbatim or close to it.
-- What it produced: one or two lines.
-- Leave **"What I did with it"** and **"Why"** blank. I fill those in myself.
+After each significant step, append an entry to `AI_USAGE.md` using its template: read the last entry number first (the Claude chat writes there too), tool `Claude Code`, my prompt, one or two lines on what you produced. Leave "What I did with it" and "Why" blank.
 
 ## Working style
-- Small steps. Explain what you're about to change before large changes.
-- Build and run the tests before saying something is done.
-- Suggest a commit message after each step; don't commit unless I ask.
-- When you start the API to test it, always stop it again when you're done.
+- Small steps; explain large changes before making them.
+- Build and run the test before saying something is done.
+- Suggest a commit message; don't commit unless asked.
+- Stop any process you start (e.g. the API). Leave Docker Desktop running.
