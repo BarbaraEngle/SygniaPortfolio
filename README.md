@@ -37,6 +37,15 @@ Run these from the repository root.
 
 Press Ctrl+C to stop the API. `docker compose down` stops SQL Server and keeps the data; add `-v` to delete the data as well.
 
+## Run the tests
+Docker must be running. From the repository root:
+
+```
+dotnet test
+```
+
+There is one end-to-end test: it submits a trade, re-sends it, corrects it, and checks the portfolio snapshot and the audit trail. It starts its own throwaway SQL Server container and applies the migrations to it, so none of the steps above are needed first and your local database isn't touched. The first run is slower if Docker has to download the SQL Server image.
+
 ### Configuration
 No setup is needed. The SQL Server password in `docker-compose.yml` and `appsettings.Development.json` is a throwaway value for local development only. `appsettings.json` contains no credentials.
 

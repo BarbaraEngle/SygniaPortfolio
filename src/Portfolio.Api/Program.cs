@@ -89,3 +89,6 @@ app.Logger.LogInformation(
     "Feature flag {FeatureFlag} is {FeatureState}.", TradeCorrectionsFlag.Name, correctionsEnabled ? "on" : "off");
 
 await app.RunAsync();
+
+// Public so that the end-to-end test can start the application with WebApplicationFactory<Program>.
+public partial class Program;

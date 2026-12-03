@@ -403,3 +403,21 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What it produced:** `GET /api/v1/accounts/{accountId}/snapshot` (calls `usp_GetPortfolioSnapshot`, rounds only in the response) and `GET /api/v1/trades/{externalRef}`. On a scratch database (then dropped), SEED_DATA snapshots A, B and C and the ACC-001 demo matched on every value, and the earlier trade-message cases still passed. It found that a very large position makes the snapshot fail with a SQL arithmetic overflow (500), and that totals don't reconcile for a position with only SELLs; neither was changed. Build had 0 warnings and 0 errors; there are no automated tests yet.
 **What I did with it:** 
 **Why:** 
+
+## 065 · 2026-12-03 16:04 · Claude chat · Review of the race fix and the snapshot/audit endpoints
+**Prompt:** "All Done."
+**What it produced:** Reviewed commits 3d379a2 (per-reference sp_getapplock: proven on the before/after race tests, timeout returns 503 and is logged, backstop kept, API_DESIGN updated) and 6e368c8 (snapshot and audit endpoints: A, B, C and ACC-001 match exactly). It assessed the two issues Claude Code reported. First, an arithmetic overflow for huge positions: the procedure's decimal(28,12) results hold about 16 integer digits, so a single position worth over ~10^15 USD overflows. That is unreachable in practice, so document the limit (or widen to decimal(38,12)). Second, totals don't reconcile for a SELL-only (short) position: there is no BUY, so unit cost and cost are null while market value is counted. This follows from the oversell decision, so document what each total covers. Next step: the end-to-end test (build step 9).
+**What I did with it:** 
+**Why:** 
+
+## 066 · 2026-12-03 16:05 · Claude chat · Document the two limits; end-to-end test prompt
+**Prompt:** "yes please" (to documenting both reported issues and writing the test prompt)
+**What it produced:** Added two Assumptions to `docs/PLAN.md` (the value-range limit of decimal(28,12), and SELL-only positions having no cost basis, so totals don't reconcile). Wrote `docs/prompts/06-end-to-end-test.md`: WebApplicationFactory + a Testcontainers SQL Server running the real migrations, plain xUnit asserts (avoiding FluentAssertions' commercial licence), and one test covering submit, duplicate, correction, the snapshot now, the snapshot known before the correction (120 shares, P/L 72.00), and the audit trail. It also asks Claude Code to prove the test can fail by temporarily breaking the classifier, and to document how to run the test in the README.
+**What I did with it:** 
+**Why:** 
+
+## 067 · 2026-12-03 16:11 · Claude Code · The end-to-end test
+**Prompt:** "Follow the instructions in docs/prompts/06-end-to-end-test.md"
+**What it produced:** One end-to-end test (`ApiFixture` + `EndToEndTests`): WebApplicationFactory in a "Testing" environment against a Testcontainers SQL Server with the real migrations; test packages updated (xunit stays on 2.9.3, which NuGet now marks legacy in favour of xunit.v3); README section on running it. It passed (22-35 s wall clock including the build). With the classifier temporarily treating a Duplicate as a Correction it failed at step 2 (500, because the unique index refused the second version); reverted and green again.
+**What I did with it:** 
+**Why:** 

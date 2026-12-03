@@ -212,6 +212,8 @@ Optional: FxRates, CashTransactions (not created yet).
 - **Indexes** (approved 2026-12-03), defined in the EF configuration: new `(AccountId, ExternalRef, AsOf)`, which replaces the `AccountId` foreign key index; the unique `(ExternalRef, AsOf)` index now INCLUDEs `AccountId, InstrumentId, Side, Quantity, Price, TradeDate`. The migration rebuilds the unique index with `DROP_EXISTING = ON` so uniqueness is never absent. The Prices primary key is enough for the price lookup.
 
 ### Assumptions (copy to SOLUTION.md)
+- **Value range**: the snapshot procedure's calculated values (market value, cost, P/L) are decimal(28,12), about 16 digits before the decimal point. A single position worth more than ~10^15 USD would overflow (500). Far beyond any real account; widening to decimal(38,12) would remove the limit.
+- **SELL-only (short) positions** have no BUY to give a cost basis, so unit cost, cost and unrealised P/L are null; the position is still listed and counted in total market value. Total cost and total P/L cover positions with a cost basis, so for such an account total market value - total cost does not equal total P/L. Proper short-position accounting is beyond the brief (oversells are accepted, not managed).
 - **Times without a time zone** (`as_of` with no `Z` or offset) are assumed to be UTC, as the brief says times are UTC. In production I would reject them with 400, because guessing a time zone in financial data causes off-by-hours errors. Times with an offset are converted to UTC.
 - **Oversells**: a SELL larger than the current holding is accepted and logged as a warning; the position can go negative and shows in the snapshot. Enforcing trading rules belongs to the administration system (the system of record), not this service. A correction that reduces an earlier BUY can also make a position negative, so rejecting at ingestion couldn't guarantee non-negative positions anyway.
 - **Unit cost** is the weighted average of all BUYs up to the snapshot date (total BUY cost / total BUY quantity). SELLs reduce quantity but not unit cost. This differs from a running average only when BUYs follow SELLs; chosen because it is set-based and easy to verify.
@@ -233,7 +235,7 @@ Approach: data model first, then the Task 2 SQL, then the API. The data model is
 6. [x] **Task 2 SQL**: stored procedure + index DDL, deployed through a migration. Check output against the hand-worked numbers.
 7. [x] **Task 1 API: ingestion**: per docs/API_DESIGN.md (duplicate/correction handling, feature flag, Serilog logging, ProblemDetails, correlation ID, health).
 8. [x] **Snapshot + audit endpoints**: snapshot calls the stored procedure (decided, see docs/API_DESIGN.md D2).
-9. [ ] **End-to-end test** (xUnit): submit, re-send, correct, snapshot.
+9. [x] **End-to-end test** (xUnit): submit, re-send, correct, snapshot.
 10. [ ] **.http demo**, README.md, SOLUTION.md, video.
 
 Timebox: Task 2 is the hardest part; don't let it eat the time needed for the API.
