@@ -33,6 +33,7 @@ public static class DependencyInjection
 
         services.AddScoped<ITradeStore, EfTradeStore>();
         services.AddScoped<IReferenceDataReader, EfReferenceDataReader>();
+        services.AddScoped<IPortfolioSnapshotReader, StoredProcedurePortfolioSnapshotReader>();
 
         return services;
     }

@@ -74,6 +74,15 @@ internal sealed class EfTradeStore(PortfolioDbContext db) : ITradeStore
             .OrderBy(t => t.AsOf)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<IngestionLogEntry>> GetIngestionLogAsync(
+        string externalRef,
+        CancellationToken cancellationToken) =>
+        await db.IngestionLog
+            .AsNoTracking()
+            .Where(e => e.ExternalRef == externalRef)
+            .OrderBy(e => e.IngestionId)
+            .ToListAsync(cancellationToken);
+
     public async Task SaveAsync(IngestionLogEntry entry, CancellationToken cancellationToken)
     {
         // Adding the entry also adds its trade version, and one SaveChanges call saves both or neither. Inside

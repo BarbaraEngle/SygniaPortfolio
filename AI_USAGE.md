@@ -397,3 +397,9 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What it produced:** Read, classify and write now run in one transaction holding `sp_getapplock` per external_ref (`ITradeStore.RunExclusivelyAsync`); 503 after 5 seconds; outcome logs moved to after the commit; the 2601/2627 backstop kept; 503 request summaries logged as Warning. On a scratch database (then dropped), the previous commit stored all 10 simultaneous different-as_of messages, even with the flag off; with the fix, nothing was stored out of order, flag off stored one version per new reference, the 13 cases still passed, and the timeout and backstop were exercised. Build had 0 warnings and 0 errors; there are no automated tests yet.
 **What I did with it:** 
 **Why:** 
+
+## 064 · 2026-12-03 15:58 · Claude Code · Task 1: snapshot and audit endpoints
+**Prompt:** "Follow the instructions in docs/prompts/05-snapshot-and-audit.md". It asked whether audit log entries should include the raw payload, which the design didn't say, and I chose to include it.
+**What it produced:** `GET /api/v1/accounts/{accountId}/snapshot` (calls `usp_GetPortfolioSnapshot`, rounds only in the response) and `GET /api/v1/trades/{externalRef}`. On a scratch database (then dropped), SEED_DATA snapshots A, B and C and the ACC-001 demo matched on every value, and the earlier trade-message cases still passed. It found that a very large position makes the snapshot fail with a SQL arithmetic overflow (500), and that totals don't reconcile for a position with only SELLs; neither was changed. Build had 0 warnings and 0 errors; there are no automated tests yet.
+**What I did with it:** 
+**Why:** 

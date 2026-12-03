@@ -232,7 +232,7 @@ Approach: data model first, then the Task 2 SQL, then the API. The data model is
 5. [x] **Work out expected numbers by hand** for the seed data (quantity, unit cost, market value, unrealised P/L).
 6. [x] **Task 2 SQL**: stored procedure + index DDL, deployed through a migration. Check output against the hand-worked numbers.
 7. [x] **Task 1 API: ingestion**: per docs/API_DESIGN.md (duplicate/correction handling, feature flag, Serilog logging, ProblemDetails, correlation ID, health).
-8. [ ] **Snapshot + audit endpoints**: snapshot calls the stored procedure (decided, see docs/API_DESIGN.md D2).
+8. [x] **Snapshot + audit endpoints**: snapshot calls the stored procedure (decided, see docs/API_DESIGN.md D2).
 9. [ ] **End-to-end test** (xUnit): submit, re-send, correct, snapshot.
 10. [ ] **.http demo**, README.md, SOLUTION.md, video.
 

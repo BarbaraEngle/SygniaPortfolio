@@ -222,11 +222,10 @@ public static class TradeRequestParser
             return null;
         }
 
-        // Parsed as DateTime, not DateTimeOffset, which would give a value with no zone the server's offset.
-        // The 'T' check refuses a date on its own, which is not a timestamp.
-        if (TryGetString(value, out var text) && text!.Contains('T') && value.TryGetDateTime(out var timestamp))
+        // TryGetString first: it refuses a string that cannot be decoded at all.
+        if (TryGetString(value, out _) && UtcTimestamp.TryRead(value, out var timestamp))
         {
-            return UtcTimestamp.Normalise(timestamp);
+            return timestamp;
         }
 
         errors[field] = [$"{field} must be an ISO 8601 timestamp, e.g. 2025-03-01T10:15:00Z."];

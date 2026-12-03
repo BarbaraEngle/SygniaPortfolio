@@ -12,8 +12,11 @@ public interface ITradeStore
     /// <exception cref="TradeLockTimeoutException">The lock did not become free in time. The work was not run.</exception>
     Task<T> RunExclusivelyAsync<T>(string externalRef, Func<Task<T>> work, CancellationToken cancellationToken);
 
-    /// <summary>All stored versions of a trade, with their instruments. Empty if the reference is new.</summary>
+    /// <summary>All stored versions of a trade, oldest first, with their instruments. Empty if the reference is new.</summary>
     Task<IReadOnlyList<TradeVersion>> GetVersionsAsync(string externalRef, CancellationToken cancellationToken);
+
+    /// <summary>Every ingestion log entry for an external reference, oldest first.</summary>
+    Task<IReadOnlyList<IngestionLogEntry>> GetIngestionLogAsync(string externalRef, CancellationToken cancellationToken);
 
     /// <summary>
     /// Saves a log entry and, if it carries one, its new trade version: both or neither.

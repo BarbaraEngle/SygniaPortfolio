@@ -109,6 +109,11 @@ Totals are taken from the procedure's ACCOUNT row (calculated at full precision)
 
 Returns every stored version (oldest first) and every IngestionLog entry for that reference, so the demo can show the history behind a number. 404 if the reference has never been seen.
 
+Fields (decided 2026-12-03), values as stored:
+- `versions`: `trade_version_id`, `as_of`, `account_id`, `isin`, `symbol`, `side`, `quantity`, `price`, `trade_date`, `received_at_utc`.
+- `ingestion_log`: `ingestion_id`, `outcome`, `as_of`, `trade_version_id`, `rejection_reason`, `correlation_id`, `received_at_utc`, `payload_json` (the raw message). There is no authentication, so anyone who can call the API can read the payloads; note in SOLUTION.md.
+- Seeded trades have versions but no log entries; a reference with only rejected messages has log entries but no versions. Both return 200.
+
 ## 4. Health
 `GET /health` [D8]: ASP.NET Core health checks, including a database check. For load balancers and monitoring.
 

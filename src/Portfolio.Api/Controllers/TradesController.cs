@@ -2,7 +2,9 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Portfolio.Api.Contracts;
 using Portfolio.Api.Correlation;
+using Portfolio.Api.Problems;
 using Portfolio.Api.Trades;
+using Portfolio.Application.Abstractions;
 using Portfolio.Application.Trades;
 using Portfolio.Domain.Enums;
 
@@ -10,19 +12,41 @@ namespace Portfolio.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/trades")]
-public sealed class TradesController(TradeIngestionService ingestion) : ControllerBase
+public sealed class TradesController(TradeIngestionService ingestion, ITradeStore tradeStore) : ControllerBase
 {
-    private const string ProblemContentType = "application/problem+json";
+    /// <summary>The history behind a trade: its stored versions and the messages received for it.</summary>
+    [HttpGet("{externalRef}")]
+    [ProducesResponseType(typeof(TradeAuditResponse), StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, ProblemResults.ContentType)]
+    public async Task<IActionResult> GetHistory(string externalRef, CancellationToken cancellationToken)
+    {
+        var versions = await tradeStore.GetVersionsAsync(externalRef, cancellationToken);
+        var log = await tradeStore.GetIngestionLogAsync(externalRef, cancellationToken);
+
+        // A reference with only rejected messages has a log but no versions; a seeded one the reverse.
+        if (versions.Count == 0 && log.Count == 0)
+        {
+            return ProblemResults.Create(
+                HttpContext, StatusCodes.Status404NotFound, "Trade not found",
+                $"No trade or message with external_ref {externalRef}.");
+        }
+
+        return Ok(new TradeAuditResponse(
+            // As stored: the lookup ignores case.
+            versions.Count > 0 ? versions[0].ExternalRef : log[0].ExternalRef!,
+            versions.Select(TradeVersionResponse.From).ToList(),
+            log.Select(IngestionLogResponse.From).ToList()));
+    }
 
     /// <summary>Submits a trade message from the administration system.</summary>
     // The body is not model bound: it is read as raw text, so that invalid messages are logged too.
     [HttpPost]
     [ProducesResponseType(typeof(SubmitTradeResponse), StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType(typeof(SubmitTradeResponse), StatusCodes.Status201Created, "application/json")]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, ProblemContentType)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, ProblemContentType)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, ProblemContentType)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, ProblemContentType)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, ProblemResults.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, ProblemResults.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, ProblemResults.ContentType)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, ProblemResults.ContentType)]
     public async Task<IActionResult> Submit(CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(Request.Body, Encoding.UTF8);
@@ -37,9 +61,9 @@ public sealed class TradesController(TradeIngestionService ingestion) : Controll
             var rejected = await ingestion.RejectAsync(
                 message, request.ExternalRef, request.AsOf, reason, cancellationToken);
 
-            return Problem(
+            return TradeProblem(
                 new ValidationProblemDetails(request.Errors.ToDictionary()),
-                StatusCodes.Status400BadRequest, "Invalid trade message", rejected, message.CorrelationId);
+                StatusCodes.Status400BadRequest, "Invalid trade message", rejected);
         }
 
         var result = await ingestion.SubmitAsync(request.Command, message, cancellationToken);
@@ -49,15 +73,15 @@ public sealed class TradesController(TradeIngestionService ingestion) : Controll
             IngestionOutcome.Accepted => Success(StatusCodes.Status201Created, result, message.CorrelationId),
             IngestionOutcome.Correction or IngestionOutcome.Duplicate or IngestionOutcome.Ignored =>
                 Success(StatusCodes.Status200OK, result, message.CorrelationId),
-            IngestionOutcome.Conflict => Problem(
+            IngestionOutcome.Conflict => TradeProblem(
                 new ProblemDetails(),
-                StatusCodes.Status409Conflict, "Conflicting trade message", result, message.CorrelationId),
-            IngestionOutcome.Rejected when result.TimedOut => Problem(
+                StatusCodes.Status409Conflict, "Conflicting trade message", result),
+            IngestionOutcome.Rejected when result.TimedOut => TradeProblem(
                 new ProblemDetails(),
-                StatusCodes.Status503ServiceUnavailable, "Trade is busy", result, message.CorrelationId),
-            IngestionOutcome.Rejected => Problem(
+                StatusCodes.Status503ServiceUnavailable, "Trade is busy", result),
+            IngestionOutcome.Rejected => TradeProblem(
                 new ProblemDetails(),
-                StatusCodes.Status422UnprocessableEntity, "Unknown reference data", result, message.CorrelationId),
+                StatusCodes.Status422UnprocessableEntity, "Unknown reference data", result),
             _ => throw new InvalidOperationException($"Unknown outcome {result.Outcome}.")
         };
     }
@@ -72,23 +96,14 @@ public sealed class TradesController(TradeIngestionService ingestion) : Controll
             correlationId,
             result.Message));
 
-    private static ObjectResult Problem(
-        ProblemDetails problem,
-        int status,
-        string title,
-        TradeIngestionResult result,
-        string correlationId)
+    private ObjectResult TradeProblem(ProblemDetails problem, int status, string title, TradeIngestionResult result)
     {
-        problem.Status = status;
-        problem.Title = title;
-        problem.Detail = result.Message;
         problem.Extensions["outcome"] = result.Outcome.ToString();
         problem.Extensions["external_ref"] = result.ExternalRef;
         problem.Extensions["as_of"] = result.AsOf;
         problem.Extensions["trade_version_id"] = result.TradeVersionId;
         problem.Extensions["ingestion_id"] = result.IngestionId;
-        problem.Extensions["correlation_id"] = correlationId;
 
-        return new ObjectResult(problem) { StatusCode = status, ContentTypes = { ProblemContentType } };
+        return ProblemResults.Create(HttpContext, status, title, result.Message, problem);
     }
 }

@@ -49,7 +49,11 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddHealthChecks().AddDbContextCheck<PortfolioDbContext>("database");
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options => options.OperationFilter<SubmitTradeBodyFilter>());
+builder.Services.AddSwaggerGen(options =>
+{
+    options.OperationFilter<SubmitTradeBodyFilter>();
+    options.OperationFilter<SnapshotParametersFilter>();
+});
 
 var app = builder.Build();
 
