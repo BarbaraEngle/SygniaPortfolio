@@ -38,8 +38,10 @@ All internal values are full precision; numbers shown to 2 decimals are what the
 | TRX-2003 | v1 | BUY | MSFT | 20 | 395.00 | 2025-03-02 | 2025-03-02 10:00 | |
 | TRX-2004 | v1 | SELL | AAPL | 30 | 192.00 | 2025-03-04 | 2025-03-04 10:00 | SELL after all buys |
 | TRX-2005 | v1 | BUY | MSFT | 10 | 405.00 | 2025-03-03 | **2025-03-05 08:00** | **Late-arriving**: traded 3 March, only received 5 March |
+| TRX-2006 | v1 | BUY | AAPL | 40 | 185.00 | 2025-03-02 | 2025-03-02 12:00 | Original |
+| TRX-2006 | v2 | BUY | AAPL | 40 | 185.00 | **2025-03-06** | 2025-03-04 15:00 | **Correction of trade date**: 2 March to 6 March (after every snapshot date) |
 
-ReceivedAtUtc = AsOf + 1 minute. PayloadHash must be computed with the same normalisation function as ingestion.
+ReceivedAtUtc = AsOf + 1 minute. TradeVersionIds: 1–6 as originally seeded; TRX-2006 v1 = 7, v2 = 8. PayloadHash must be computed with the same normalisation function as ingestion.
 
 ## Expected results (ACC-002)
 
@@ -52,6 +54,7 @@ ReceivedAtUtc = AsOf + 1 minute. PayloadHash must be computed with the same norm
 
 AAPL: buys 100 x 180 + 60 x 190 (v2) = 29,400 / 160 = 183.75; sell 30 leaves 130 at 183.75.
 MSFT: 20 x 395 + 10 x 405 = 11,950 / 30 = 398.333333.
+TRX-2006: the latest version (v2) has trade date 6 March, so it is excluded.
 
 ### B. @AsOfDate = 2025-03-03, @KnownAt = now: 3 March as we know it today
 | Instrument | Qty | Unit cost | Price used | Market value | Cost | Unrealised P/L |
@@ -60,17 +63,21 @@ MSFT: 20 x 395 + 10 x 405 = 11,950 / 30 = 398.333333.
 | MSFT | 30 | 398.33 | 400.00 (03-01) | 12,000.00 | 11,950.00 | 50.00 |
 | **Total** | | | | **42,400.00** | | **1,050.00** |
 
-The SELL (traded 03-04) is excluded. The correction (v2) and the late MSFT trade are included.
+The SELL (traded 03-04) is excluded. The correction (v2) and the late MSFT trade are included. TRX-2006 is excluded (latest version: trade date 6 March).
 
 ### C. @AsOfDate = 2025-03-03, @KnownAt = 2025-03-03 23:59:59: 3 March as it was reported on 3 March
 | Instrument | Qty | Unit cost | Price used | Market value | Cost | Unrealised P/L |
 |---|---|---|---|---|---|---|
-| AAPL | 150 | 183.33 | 190.00 (03-03) | 28,500.00 | 27,500.00 | 1,000.00 |
+| AAPL | 190 | 183.68 | 190.00 (03-03) | 36,100.00 | 34,900.00 | 1,200.00 |
 | MSFT | 20 | 395.00 | 400.00 (03-01) | 8,000.00 | 7,900.00 | 100.00 |
-| **Total** | | | | **36,500.00** | | **1,100.00** |
+| **Total** | | | | **44,100.00** | | **1,300.00** |
 
-TRX-2002 uses v1 (50); the correction wasn't known yet. TRX-2005 is excluded (not received yet).
-B vs C shows both a correction and a late trade changing a past report.
+AAPL: 100 x 180 + 50 x 190 (TRX-2002 v1) + 40 x 185 (TRX-2006 v1, trade date 2 March) = 34,900 / 190 = 183.684211.
+TRX-2002 uses v1 (50); the correction wasn't known yet. TRX-2005 is excluded (not received yet). TRX-2006's trade-date correction wasn't known yet, so v1 (2 March) counts.
+B vs C shows a correction, a late trade and a trade-date correction all changing a past report.
+
+### Filter-order check (must NOT happen)
+If the procedure filtered by trade date *before* picking the latest version, TRX-2006 v1 (2 March) would wrongly appear in A and B, giving AAPL **170** instead of 130 in A and **200** instead of 160 in B.
 
 ## ACC-001 demo / end-to-end test (via the API, not seeded)
 1. POST TRX-1001 BUY 120 AAPL @ 185.40, trade 2025-03-01, as_of 2025-03-01T10:15:00Z: **201 Accepted**

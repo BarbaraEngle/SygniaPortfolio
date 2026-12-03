@@ -178,7 +178,7 @@ Optional: FxRates, CashTransactions (not created yet).
 - **Nullability**: all columns are NOT NULL except IngestionLog ExternalRef, AsOf, TradeVersionId and RejectionReason.
 - **Keys**: InstrumentId, TradeVersionId and IngestionId are identity columns; AccountId is supplied.
 - **Other types**: CorrelationId `nvarchar(64)`; Currency, BaseCurrency and Isin are fixed-length non-Unicode `char`.
-- **Indexes**: the two unique indexes (Isin; ExternalRef + AsOf) plus EF's automatic foreign key indexes. Task 2 indexes come with the SQL.
+- **Indexes**: the two unique indexes (Isin; ExternalRef + AsOf) plus EF's automatic foreign key indexes. Task 2 changed the TradeVersions indexes (see "Task 2: SQL artifact").
 
 ### Decisions
 1. **Snapshot cutoff**: two parameters. `@AsOfDate` (business date: trades with TradeDate <= date, price on or before date) and `@KnownAt` (system time: only versions with AsOf <= KnownAt; defaults to now). Lets a past report be reproduced exactly as it looked before a later correction.
@@ -198,6 +198,14 @@ Optional: FxRates, CashTransactions (not created yet).
 
 6. **Unknown AccountId or ISIN**: reject with **422** and record Outcome = Rejected with a reason in IngestionLog. Creating accounts and instruments is not this service's responsibility; they are reference data owned elsewhere (seeded for the assessment).
 
+### Task 2: SQL artifact (decisions 2026-12-03)
+- **Stored procedure** (not a view: it needs parameters `@AccountId`, `@AsOfDate`, `@KnownAt`).
+- **Full precision** output; rounding happens in the API.
+- **One result set** with a **total row**: `RowType` = INSTRUMENT / ACCOUNT, via GROUPING SETS. An account with no positions still returns an ACCOUNT row of 0.
+- SQL kept as a readable `.sql` source file in the repo and deployed by a migration (`CREATE OR ALTER`), so `dotnet ef database update` still does everything.
+- **Order of filtering**: pick the latest version per ExternalRef (known by @KnownAt) *before* filtering by account and trade date, because a correction can change either. Proven by TRX-2006 in the seed data.
+- **Indexes** (approved 2026-12-03), defined in the EF configuration: new `(AccountId, ExternalRef, AsOf)`, which replaces the `AccountId` foreign key index; the unique `(ExternalRef, AsOf)` index now INCLUDEs `AccountId, InstrumentId, Side, Quantity, Price, TradeDate`. The migration rebuilds the unique index with `DROP_EXISTING = ON` so uniqueness is never absent. The Prices primary key is enough for the price lookup.
+
 ### Assumptions (copy to SOLUTION.md)
 - **Unit cost** is the weighted average of all BUYs up to the snapshot date (total BUY cost / total BUY quantity). SELLs reduce quantity but not unit cost. This differs from a running average only when BUYs follow SELLs; chosen because it is set-based and easy to verify.
 - **Missing price**: if an instrument has no price on or before the snapshot date, it is still listed (quantity, unit cost, cost) with null market value and unrealised P/L; the total covers priced instruments only and the response flags unpriced positions.
@@ -213,7 +221,7 @@ Approach: data model first, then the Task 2 SQL, then the API. The data model is
 1. [x] **Design the data model on paper**: tables, keys, unique indexes, how versions are stored. Review before coding.
 2. [x] **Solution skeleton**: Web API + test project, global.json, Git repo, first commit.
 3. [x] **EF Core entities + first migration** (SQL Server in Docker).
-4. [ ] **Seed data** (designed in docs/SEED_DATA.md): an instrument, prices, and test trades that include a re-send and a later correction, so the SQL is tested beyond the happy path.
+4. [x] **Seed data** (designed in docs/SEED_DATA.md): an instrument, prices, and test trades that include a re-send and a later correction, so the SQL is tested beyond the happy path.
 5. [x] **Work out expected numbers by hand** for the seed data (quantity, unit cost, market value, unrealised P/L).
 6. [ ] **Task 2 SQL**: stored procedure + index DDL, deployed through a migration. Check output against the hand-worked numbers.
 7. [ ] **Task 1 API**: trade ingestion (duplicate/correction handling, feature flag, Serilog logging).

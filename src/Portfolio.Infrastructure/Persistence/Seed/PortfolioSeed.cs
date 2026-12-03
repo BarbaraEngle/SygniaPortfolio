@@ -51,7 +51,10 @@ internal static class PortfolioSeed
         Trade(4, "TRX-2003", TradeSide.Buy, Msft, 20m, 395.00m, new DateOnly(2025, 3, 2), Utc(3, 2, 10)),
         Trade(5, "TRX-2004", TradeSide.Sell, Aapl, 30m, 192.00m, new DateOnly(2025, 3, 4), Utc(3, 4, 10)),
         // Late-arriving: traded on 3 March, only issued on 5 March.
-        Trade(6, "TRX-2005", TradeSide.Buy, Msft, 10m, 405.00m, new DateOnly(2025, 3, 3), Utc(3, 5, 8))
+        Trade(6, "TRX-2005", TradeSide.Buy, Msft, 10m, 405.00m, new DateOnly(2025, 3, 3), Utc(3, 5, 8)),
+        Trade(7, "TRX-2006", TradeSide.Buy, Aapl, 40m, 185.00m, new DateOnly(2025, 3, 2), Utc(3, 2, 12)),
+        // Correction of TRX-2006: trade date 2 March to 6 March.
+        Trade(8, "TRX-2006", TradeSide.Buy, Aapl, 40m, 185.00m, new DateOnly(2025, 3, 6), Utc(3, 4, 15))
     ];
 
     private static InstrumentPrice Price(Instrument instrument, DateOnly date, decimal price) =>

@@ -264,12 +264,14 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("TradeVersionId");
 
-                    b.HasIndex("AccountId");
-
                     b.HasIndex("InstrumentId");
 
                     b.HasIndex("ExternalRef", "AsOf")
                         .IsUnique();
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ExternalRef", "AsOf"), new[] { "AccountId", "InstrumentId", "Side", "Quantity", "Price", "TradeDate" });
+
+                    b.HasIndex("AccountId", "ExternalRef", "AsOf");
 
                     b.ToTable("TradeVersions", null, t =>
                         {
@@ -364,6 +366,34 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                             ReceivedAtUtc = new DateTime(2025, 3, 5, 8, 1, 0, 0, DateTimeKind.Utc),
                             Side = "BUY",
                             TradeDate = new DateOnly(2025, 3, 3)
+                        },
+                        new
+                        {
+                            TradeVersionId = 7L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 2, 12, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2006",
+                            InstrumentId = 1,
+                            PayloadHash = new byte[] { 194, 240, 50, 232, 238, 187, 109, 2, 199, 6, 140, 70, 130, 89, 123, 82, 13, 196, 65, 52, 115, 116, 95, 200, 232, 20, 95, 124, 3, 120, 174, 140 },
+                            Price = 185.00m,
+                            Quantity = 40m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 2, 12, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 2)
+                        },
+                        new
+                        {
+                            TradeVersionId = 8L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 4, 15, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2006",
+                            InstrumentId = 1,
+                            PayloadHash = new byte[] { 207, 158, 100, 67, 238, 179, 64, 50, 241, 255, 61, 5, 57, 39, 239, 134, 191, 85, 156, 1, 175, 62, 247, 172, 139, 40, 78, 22, 66, 133, 36, 117 },
+                            Price = 185.00m,
+                            Quantity = 40m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 4, 15, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 6)
                         });
                 });
 

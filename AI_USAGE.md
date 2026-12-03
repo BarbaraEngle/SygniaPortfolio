@@ -260,44 +260,86 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What I did with it:** 
 **Why:** 
 
-## 039 · 2026-12-03 10:46 · Claude chat · Connecting from SQL Server Object Explorer
+## 041 · 2026-12-03 10:46 · Claude chat · Connecting from SQL Server Object Explorer
 **Prompt:** "Everything seems in place except that I cannot connect to the database via the Sql Server Explorer in Visual Studio."
 **What it produced:** Checked that docker-compose and appsettings.Development.json match (sa / Dev_Passw0rd! on localhost,1433). Gave the connection dialog settings: `localhost,1433` with a comma, SQL Server Authentication, and Trust Server Certificate ticked. Listed the likely causes in order: certificate/encryption, the container not running or not healthy, and a locally installed SQL Server instance already using port 1433 (with the fix of mapping Docker to another port, e.g. 14333).
 **What I did with it:** 
 **Why:** 
 
-## 040 · 2026-12-03 10:46 · Claude chat · Wrong SQL Server instance
+## 042 · 2026-12-03 10:46 · Claude chat · Wrong SQL Server instance
 **Prompt:** Shared a screenshot of the VS Connect dialog (Server Name `localhost`, SQL auth `sa`, database Portfolio, Encrypt Mandatory, Trust Server Certificate ticked).
 **What it produced:** It spotted that the dialog lists a local default SQL Server instance (DESKTOP-GINCU3R). `localhost` without a port connects to that Windows instance rather than to Docker. The fix is to set Server Name to `localhost,1433` (or `tcp:127.0.0.1,1433`), which forces TCP to the Docker container. As an optional safeguard it suggested moving Docker to port 14333 so the two instances can never clash.
 **What I did with it:** 
 **Why:** 
 
-## 041 · 2026-12-03 10:48 · Claude chat · Review of skeleton, entities and first migration
+## 043 · 2026-12-03 10:48 · Claude chat · Review of skeleton, entities and first migration
 **Prompt:** "It's working and looks good. Please review."
 **What it produced:** A review of the code against `docs/PLAN.md`. Everything agreed is implemented, with no blocking issues. Strengths it noted: immutable `init` properties on the append-only tables, the unique (ExternalRef, AsOf) index, DB check constraints, BUY/SELL and outcomes stored as readable strings, DateOnly to date, a UTC converter, and a clean Git index. Suggestions: the composite index for the snapshot query belongs to Task 2; the global decimal(19,6) convention needs overriding for FX rates; non-UTC input should be rejected at the API rather than silently assumed UTC; an IngestionLog lookup index; updating the test packages when the test is written; descriptive commit messages instead of VS defaults; and committing AI_USAGE.md. Ticked build steps 1–3 in PLAN.md.
 **What I did with it:** 
 **Why:** 
 
-## 042 · 2026-12-03 10:50 · Claude chat · Seed data and expected results
+## 044 · 2026-12-03 10:50 · Claude chat · Seed data and expected results
 **Prompt:** "yes" (to designing the seed data and hand-worked expected numbers)
 **What it produced:** `docs/SEED_DATA.md` (draft) with: two accounts (ACC-001 empty for the demo and test, ACC-002 with seeded history), AAPL and MSFT with prices that have deliberate gaps, and ACC-002 trade versions including a correction and a late-arriving trade. It worked out expected snapshots for three cutoffs (A: all known; B: 3 March known now; C: 3 March as known on 3 March) and the ACC-001 demo flow. Open decisions: seeding method, average-cost variant, and handling a missing price.
 **What I did with it:** 
 **Why:** 
 
-## 043 · 2026-12-03 11:29 · Claude chat · Glossary additions
+## 045 · 2026-12-03 11:29 · Claude chat · Glossary additions
 **Prompt:** "yes, please add them." (adding terms that came up after the glossary was written)
 **What it produced:** Added six terms to `docs/GLOSSARY.md`: reference data (under trades and instruments), and stale/ignored message, conflict, payload hash, known-at cutoff and late-arriving trade (under versions, re-sends and corrections). Each has a plain-language meaning and where it appears in the assignment.
 **What I did with it:** 
 **Why:** 
 
-## 044 · 2026-12-03 11:37 · Claude chat · Seed data decisions
+## 046 · 2026-12-03 11:37 · Claude chat · Seed data decisions
 **Prompt:** "Decisions. 1. Yes to EF migration with HasData 2. Simple version 3. Yes, show it with a null market value."
 **What it produced:** Finalised `docs/SEED_DATA.md` with the three decisions. It added four assumptions to `docs/PLAN.md` for SOLUTION.md: unit cost as the weighted average of BUYs, the missing-price rule, seed data bypassing ingestion, and the known-at cutoff using AsOf. It wrote the Claude Code prompt `docs/prompts/02-seed-data.md`: a shared payload-hash helper with defined normalisation, HasData for the reference data and the six ACC-002 versions, a new SeedData migration, and SQL verification.
 **What I did with it:** 
 **Why:** 
 
-## 045 · 2026-12-03 11:43 · Claude Code · Seed data
+## 047 · 2026-12-03 11:43 · Claude Code · Seed data
 **Prompt:** "Follow the instructions in docs/prompts/02-seed-data.md"
 **What it produced:** `TradePayloadHash` in Domain, `PortfolioSeed` in Infrastructure with `HasData` wired into the entity configurations, and the `SeedData` migration, applied to Docker. SQL checks: 2 accounts, 2 instruments, 5 prices, 6 trade versions, 0 IngestionLog rows; both TRX-2002 versions present; 5 latest versions for ACC-002; stored hashes match SHA-256 computed by SQL Server. Build had 0 warnings and 0 errors (no tests in the project yet).
+**What I did with it:** 
+**Why:** 
+
+## 048 · 2026-12-03 11:53 · Claude chat · Review of seed data
+**Prompt:** "All committed, please review."
+**What it produced:** A review of commit 31788e6 against `docs/SEED_DATA.md`. Every seeded value matches the spec. The hash helper follows the agreed normalisation and Claude Code cross-checked it against SQL Server's own SHA-256, the migration's Down order respects the foreign keys, and the commit message is descriptive. Two minor points: AccountId is hashed "as given", but SQL Server's case-insensitive collation would accept `acc-001`, so ingestion should hash the account's stored ID; and explicit seeded identity values are safe because SQL Server moves the identity on to 7. It also renumbered this log again (entries 039–040 had clashed) and ticked build step 4.
+**What I did with it:** 
+**Why:** 
+
+## 049 · 2026-12-03 11:57 · Claude chat · Task 2 decisions (part 1)
+**Prompt:** "A stored Procedure. Full Precision"
+**What it produced:** Recorded both decisions in a new Task 2 section of `docs/PLAN.md`. It raised three more points: the result shape (two result sets recommended), keeping the SQL as a readable `.sql` file deployed by a migration, and a correctness trap. The latest version per ExternalRef must be chosen *before* filtering by account and trade date, because a correction can change either; filtering first would let an outdated version show up in the snapshot. It suggested optionally adding a seed trade whose correction changes the trade date, to prove this.
+**What I did with it:** 
+**Why:** 
+
+## 050 · 2026-12-03 11:57 · Claude chat · Task 2: one result set
+**Prompt:** "One result set"
+**What it produced:** Recorded the decision in `docs/PLAN.md`. It set out two ways to put the account summary in a single result set: a total row marked with a `RowType` column (via GROUPING SETS, which still returns a total row for an account with no positions), or account totals repeated as extra columns on every instrument row (via SUM() OVER (), which returns nothing for an empty account). It recommended the total row.
+**What I did with it:** 
+**Why:** 
+
+## 051 · 2026-12-03 12:06 · Claude chat · Task 2 design and trade-date correction seed
+**Prompt:** "Option 1, please add the trade-date correction to the seed data."
+**What it produced:** Added TRX-2006 to `docs/SEED_DATA.md`: v1 traded 2 March, and a correction (v2, known 4 March) moves the trade date to 6 March. Results A and B are unchanged because v2 is excluded; result C was recalculated (AAPL 190 @ 183.684211; total 44,100.00, P/L 1,300.00); and a "filter-order check" records what a wrong implementation would show (AAPL 170 in A, 200 in B). Recorded the Task 2 decisions in `docs/PLAN.md` (one result set with a GROUPING SETS total row, a .sql source file deployed by migration, latest version chosen before filtering). Wrote `docs/prompts/03-task2-stored-procedure.md`: the seed addition, the procedure spec, an index proposal that must be shown to me before it is created, and verification of five cases against the expected results.
+**What I did with it:** 
+**Why:** 
+
+## 052 · 2026-12-03 12:13 · Claude Code · Task 2: seed addition, procedure source and index proposal
+**Prompt:** "Follow the instructions in docs/prompts/03-task2-stored-procedure.md"
+**What it produced:** Added TRX-2006 with migration `SeedTradeDateCorrection` (applied to Docker) and wrote `db/StoredProcedures/usp_GetPortfolioSnapshot.sql`. Testing in a scratch database showed `GROUPING SETS` returns no total row for empty input, fixed with a one-row anchor. Proposed two index changes, measured on 125,008 synthetic versions: TradeVersions logical reads fell from 378,932 to 1,515. Stopped for approval before creating the procedure migration.
+**What I did with it:** 
+**Why:** 
+
+## 053 · 2026-12-03 12:15 · Claude chat · Second opinion on Task 2 indexes
+**Prompt:** Pasted Claude Code's proposed index DDL: a new (AccountId, ExternalRef, AsOf) index replacing IX_TradeVersions_AccountId, and the unique (ExternalRef, AsOf) index recreated with INCLUDE (AccountId, InstrumentId, Side, Quantity, Price, TradeDate).
+**What it produced:** It agreed with both indexes. Index 1 covers step 1 (an AccountId seek, distinct ExternalRefs already in order) and still supports the account foreign key. Index 2 lets ranking seek per ExternalRef in AsOf order with no sort and no key lookups, and ingestion's "latest version" lookup will use it too. Two adjustments: define the indexes in the EF configuration (HasIndex + IncludeProperties) so the model snapshot doesn't drift; and note that drop-then-create briefly removes the uniqueness guarantee, so production would use CREATE ... WITH (DROP_EXISTING = ON, ONLINE = ON). It also noted the trade-off of extra storage and writes, which is acceptable for append-only, read-heavy data.
+**What I did with it:** 
+**Why:** 
+
+## 054 · 2026-12-03 12:20 · Claude Code · Task 2: indexes, procedure migration and verification
+**Prompt:** "Approved. Define both indexes in TradeVersionConfiguration (HasIndex + IncludeProperties) so the EF snapshot matches, and in the migration rebuild the unique index with CREATE ... WITH (DROP_EXISTING = ON) instead of DROP + CREATE if you can do that cleanly. Then continue."
+**What it produced:** Both indexes in the EF configuration; migration `AddPortfolioSnapshotProcedure` (hand-edited for `DROP_EXISTING`, procedure SQL copied from the `.sql` file). Tested up, down, up and the idempotent script in scratch databases, then applied to Docker. All five cases match `docs/SEED_DATA.md` and TRX-2006 is excluded in A and B. Build had 0 warnings and 0 errors (no tests in the project yet). Recorded the indexes in `docs/PLAN.md`.
 **What I did with it:** 
 **Why:** 
