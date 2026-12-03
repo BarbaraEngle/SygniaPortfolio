@@ -259,3 +259,45 @@ Tools: Claude (claude.ai chat) for planning and review; Claude Code for implemen
 **What it produced:** `README.md` with prerequisites, the run steps (docker compose, tool restore, `dotnet ef database update`, `dotnet run`) and configuration notes. Recorded in `docs/PLAN.md` that the API does not migrate at startup. Ran the four commands (database already up to date); Swagger returned 200 and the API was stopped.
 **What I did with it:** 
 **Why:** 
+
+## 039 · 2026-12-03 10:46 · Claude chat · Connecting from SQL Server Object Explorer
+**Prompt:** "Everything seems in place except that I cannot connect to the database via the Sql Server Explorer in Visual Studio."
+**What it produced:** Checked that docker-compose and appsettings.Development.json match (sa / Dev_Passw0rd! on localhost,1433). Gave the connection dialog settings: `localhost,1433` with a comma, SQL Server Authentication, and Trust Server Certificate ticked. Listed the likely causes in order: certificate/encryption, the container not running or not healthy, and a locally installed SQL Server instance already using port 1433 (with the fix of mapping Docker to another port, e.g. 14333).
+**What I did with it:** 
+**Why:** 
+
+## 040 · 2026-12-03 10:46 · Claude chat · Wrong SQL Server instance
+**Prompt:** Shared a screenshot of the VS Connect dialog (Server Name `localhost`, SQL auth `sa`, database Portfolio, Encrypt Mandatory, Trust Server Certificate ticked).
+**What it produced:** It spotted that the dialog lists a local default SQL Server instance (DESKTOP-GINCU3R). `localhost` without a port connects to that Windows instance rather than to Docker. The fix is to set Server Name to `localhost,1433` (or `tcp:127.0.0.1,1433`), which forces TCP to the Docker container. As an optional safeguard it suggested moving Docker to port 14333 so the two instances can never clash.
+**What I did with it:** 
+**Why:** 
+
+## 041 · 2026-12-03 10:48 · Claude chat · Review of skeleton, entities and first migration
+**Prompt:** "It's working and looks good. Please review."
+**What it produced:** A review of the code against `docs/PLAN.md`. Everything agreed is implemented, with no blocking issues. Strengths it noted: immutable `init` properties on the append-only tables, the unique (ExternalRef, AsOf) index, DB check constraints, BUY/SELL and outcomes stored as readable strings, DateOnly to date, a UTC converter, and a clean Git index. Suggestions: the composite index for the snapshot query belongs to Task 2; the global decimal(19,6) convention needs overriding for FX rates; non-UTC input should be rejected at the API rather than silently assumed UTC; an IngestionLog lookup index; updating the test packages when the test is written; descriptive commit messages instead of VS defaults; and committing AI_USAGE.md. Ticked build steps 1–3 in PLAN.md.
+**What I did with it:** 
+**Why:** 
+
+## 042 · 2026-12-03 10:50 · Claude chat · Seed data and expected results
+**Prompt:** "yes" (to designing the seed data and hand-worked expected numbers)
+**What it produced:** `docs/SEED_DATA.md` (draft) with: two accounts (ACC-001 empty for the demo and test, ACC-002 with seeded history), AAPL and MSFT with prices that have deliberate gaps, and ACC-002 trade versions including a correction and a late-arriving trade. It worked out expected snapshots for three cutoffs (A: all known; B: 3 March known now; C: 3 March as known on 3 March) and the ACC-001 demo flow. Open decisions: seeding method, average-cost variant, and handling a missing price.
+**What I did with it:** 
+**Why:** 
+
+## 043 · 2026-12-03 11:29 · Claude chat · Glossary additions
+**Prompt:** "yes, please add them." (adding terms that came up after the glossary was written)
+**What it produced:** Added six terms to `docs/GLOSSARY.md`: reference data (under trades and instruments), and stale/ignored message, conflict, payload hash, known-at cutoff and late-arriving trade (under versions, re-sends and corrections). Each has a plain-language meaning and where it appears in the assignment.
+**What I did with it:** 
+**Why:** 
+
+## 044 · 2026-12-03 11:37 · Claude chat · Seed data decisions
+**Prompt:** "Decisions. 1. Yes to EF migration with HasData 2. Simple version 3. Yes, show it with a null market value."
+**What it produced:** Finalised `docs/SEED_DATA.md` with the three decisions. It added four assumptions to `docs/PLAN.md` for SOLUTION.md: unit cost as the weighted average of BUYs, the missing-price rule, seed data bypassing ingestion, and the known-at cutoff using AsOf. It wrote the Claude Code prompt `docs/prompts/02-seed-data.md`: a shared payload-hash helper with defined normalisation, HasData for the reference data and the six ACC-002 versions, a new SeedData migration, and SQL verification.
+**What I did with it:** 
+**Why:** 
+
+## 045 · 2026-12-03 11:43 · Claude Code · Seed data
+**Prompt:** "Follow the instructions in docs/prompts/02-seed-data.md"
+**What it produced:** `TradePayloadHash` in Domain, `PortfolioSeed` in Infrastructure with `HasData` wired into the entity configurations, and the `SeedData` migration, applied to Docker. SQL checks: 2 accounts, 2 instruments, 5 prices, 6 trade versions, 0 IngestionLog rows; both TRX-2002 versions present; 5 latest versions for ACC-002; stored hashes match SHA-256 computed by SQL Server. Build had 0 warnings and 0 errors (no tests in the project yet).
+**What I did with it:** 
+**Why:** 

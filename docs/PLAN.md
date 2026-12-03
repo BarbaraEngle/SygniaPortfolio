@@ -199,6 +199,10 @@ Optional: FxRates, CashTransactions (not created yet).
 6. **Unknown AccountId or ISIN**: reject with **422** and record Outcome = Rejected with a reason in IngestionLog. Creating accounts and instruments is not this service's responsibility; they are reference data owned elsewhere (seeded for the assessment).
 
 ### Assumptions (copy to SOLUTION.md)
+- **Unit cost** is the weighted average of all BUYs up to the snapshot date (total BUY cost / total BUY quantity). SELLs reduce quantity but not unit cost. This differs from a running average only when BUYs follow SELLs; chosen because it is set-based and easy to verify.
+- **Missing price**: if an instrument has no price on or before the snapshot date, it is still listed (quantity, unit cost, cost) with null market value and unrealised P/L; the total covers priced instruments only and the response flags unpriced positions.
+- **Seed data** is loaded with an EF migration (`HasData`). Seeded trade versions bypass ingestion, so they have no IngestionLog rows. See `docs/SEED_DATA.md`.
+- **Known-at cutoff** compares with `AsOf` (upstream issue time), matching the brief. A stricter system-time view would use `ReceivedAtUtc`.
 - **Corrections changing account or instrument** are accepted, and the position moves accordingly. This is a simplification for the assessment. In a real environment I would not allow it silently: changing who owns a trade or what was traded is usually handled as a cancel plus a new trade, and would be agreed with the upstream administration system and the business before implementing.
 
 
@@ -206,11 +210,11 @@ Optional: FxRates, CashTransactions (not created yet).
 
 Approach: data model first, then the Task 2 SQL, then the API. The data model is what makes re-sends, corrections and as-of cutoffs correct, and the SQL proves it before the API is built on top.
 
-1. [ ] **Design the data model on paper**: tables, keys, unique indexes, how versions are stored. Review before coding.
-2. [ ] **Solution skeleton**: Web API + test project, global.json, Git repo, first commit.
-3. [ ] **EF Core entities + first migration** (SQL Server in Docker).
-4. [ ] **Seed data**: an instrument, prices, and test trades that include a re-send and a later correction, so the SQL is tested beyond the happy path.
-5. [ ] **Work out expected numbers by hand** for the seed data (quantity, unit cost, market value, unrealised P/L).
+1. [x] **Design the data model on paper**: tables, keys, unique indexes, how versions are stored. Review before coding.
+2. [x] **Solution skeleton**: Web API + test project, global.json, Git repo, first commit.
+3. [x] **EF Core entities + first migration** (SQL Server in Docker).
+4. [ ] **Seed data** (designed in docs/SEED_DATA.md): an instrument, prices, and test trades that include a re-send and a later correction, so the SQL is tested beyond the happy path.
+5. [x] **Work out expected numbers by hand** for the seed data (quantity, unit cost, market value, unrealised P/L).
 6. [ ] **Task 2 SQL**: stored procedure + index DDL, deployed through a migration. Check output against the hand-worked numbers.
 7. [ ] **Task 1 API**: trade ingestion (duplicate/correction handling, feature flag, Serilog logging).
 8. [ ] **Snapshot endpoint**: decide whether it calls the stored procedure or uses its own LINQ query.

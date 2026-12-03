@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Portfolio.Domain.Entities;
+using Portfolio.Infrastructure.Persistence.Seed;
 
 namespace Portfolio.Infrastructure.Persistence.Configurations;
 
@@ -16,5 +17,7 @@ internal sealed class InstrumentConfiguration : IEntityTypeConfiguration<Instrum
         builder.Property(i => i.Currency).HasMaxLength(3).IsFixedLength().IsUnicode(false);
 
         builder.HasIndex(i => i.Isin).IsUnique();
+
+        builder.HasData(PortfolioSeed.Instruments);
     }
 }

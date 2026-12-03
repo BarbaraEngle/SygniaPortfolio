@@ -17,6 +17,7 @@ Domain terms used in the assignment, in plain language.
 | Price | Price per unit at which the trade happened. | `price` on the trade. |
 | Trade date | The day the trade happened. | `trade_date`. |
 | Account | The investor account that owns the holdings. | `account_id`. |
+| Reference data | Relatively static data that other records point to, such as accounts, instruments and prices. It is owned and maintained elsewhere; this service only reads it. | Accounts, Instruments, Prices. Unknown account/ISIN is rejected (422). |
 | Administration system | The upstream system of record that processes and sends trades. | Source of the trade messages. |
 | External reference | The administration system's own ID for a trade. | `external_ref`; used to detect re-sends and corrections. |
 
@@ -30,6 +31,11 @@ Domain terms used in the assignment, in plain language.
 | Idempotency | Processing the same message more than once has the same effect as processing it once. | Core requirement for re-sends. |
 | Audit trail | A permanent record of every version received and what was done with it. | Keep all trade events, not just the latest. |
 | Effective-dated / latest version | Picking the version of a record that was current at a given point in time. | Task 2 SQL "as-of cutoffs". |
+| Stale / ignored message | A message with an earlier as-of than the latest version already held. It is out of date, so it is not applied. | Outcome `Ignored`; 200 OK. |
+| Conflict | The same ExternalRef and as-of as a version already held, but with different contents. The upstream system has contradicted itself, so it can't be decided automatically. | Outcome `Conflict`; 409; needs a person to investigate. |
+| Payload hash | A fingerprint (SHA-256) of a trade's normalised business fields. Identical trades produce the same hash, so it tells a true re-send apart from a conflict. | `PayloadHash` column on TradeVersions. |
+| Known-at cutoff | The point in system time that a report is produced "as known at". Only versions issued by then are used, so a past report can be reproduced exactly, before later corrections. | `@KnownAt` parameter (compared with AsOf). |
+| Late-arriving trade | A trade that is received after other trades with later trade dates, e.g. traded on 3 March but only sent on 5 March. It changes past reports for its trade date. | TRX-2005 in the seed data. |
 
 ## Portfolio and valuation
 

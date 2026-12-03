@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Portfolio.Domain.Entities;
+using Portfolio.Infrastructure.Persistence.Seed;
 
 namespace Portfolio.Infrastructure.Persistence.Configurations;
 
@@ -17,5 +18,7 @@ internal sealed class InstrumentPriceConfiguration : IEntityTypeConfiguration<In
             .WithMany()
             .HasForeignKey(p => p.InstrumentId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasData(PortfolioSeed.Prices);
     }
 }

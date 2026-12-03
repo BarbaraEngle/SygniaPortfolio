@@ -43,6 +43,20 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                     b.HasKey("AccountId");
 
                     b.ToTable("Accounts", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            AccountId = "ACC-001",
+                            BaseCurrency = "USD",
+                            Name = "Demo Investor"
+                        },
+                        new
+                        {
+                            AccountId = "ACC-002",
+                            BaseCurrency = "USD",
+                            Name = "Seeded Investor"
+                        });
                 });
 
             modelBuilder.Entity("Portfolio.Domain.Entities.IngestionLogEntry", b =>
@@ -128,6 +142,22 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Instruments", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            InstrumentId = 1,
+                            Currency = "USD",
+                            Isin = "US0378331005",
+                            Symbol = "AAPL"
+                        },
+                        new
+                        {
+                            InstrumentId = 2,
+                            Currency = "USD",
+                            Isin = "US5949181045",
+                            Symbol = "MSFT"
+                        });
                 });
 
             modelBuilder.Entity("Portfolio.Domain.Entities.InstrumentPrice", b =>
@@ -147,6 +177,38 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                     b.ToTable("Prices", null, t =>
                         {
                             t.HasCheckConstraint("CK_Prices_Price_Positive", "[Price] > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            InstrumentId = 1,
+                            PriceDate = new DateOnly(2025, 3, 1),
+                            Price = 186.00m
+                        },
+                        new
+                        {
+                            InstrumentId = 1,
+                            PriceDate = new DateOnly(2025, 3, 3),
+                            Price = 190.00m
+                        },
+                        new
+                        {
+                            InstrumentId = 1,
+                            PriceDate = new DateOnly(2025, 3, 5),
+                            Price = 188.00m
+                        },
+                        new
+                        {
+                            InstrumentId = 2,
+                            PriceDate = new DateOnly(2025, 3, 1),
+                            Price = 400.00m
+                        },
+                        new
+                        {
+                            InstrumentId = 2,
+                            PriceDate = new DateOnly(2025, 3, 4),
+                            Price = 410.00m
                         });
                 });
 
@@ -216,6 +278,92 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_TradeVersions_Quantity_Positive", "[Quantity] > 0");
 
                             t.HasCheckConstraint("CK_TradeVersions_Side", "[Side] IN ('BUY', 'SELL')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            TradeVersionId = 1L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 1, 9, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2001",
+                            InstrumentId = 1,
+                            PayloadHash = new byte[] { 235, 78, 69, 110, 46, 239, 204, 226, 27, 109, 128, 231, 48, 112, 47, 127, 250, 74, 4, 143, 195, 112, 44, 91, 210, 236, 240, 233, 145, 251, 226, 35 },
+                            Price = 180.00m,
+                            Quantity = 100m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 1, 9, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 1)
+                        },
+                        new
+                        {
+                            TradeVersionId = 2L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 3, 9, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2002",
+                            InstrumentId = 1,
+                            PayloadHash = new byte[] { 153, 23, 125, 133, 198, 70, 166, 144, 24, 167, 8, 143, 25, 37, 122, 167, 70, 255, 84, 36, 233, 46, 186, 254, 190, 113, 189, 148, 125, 50, 42, 20 },
+                            Price = 190.00m,
+                            Quantity = 50m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 3, 9, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 3)
+                        },
+                        new
+                        {
+                            TradeVersionId = 3L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 4, 12, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2002",
+                            InstrumentId = 1,
+                            PayloadHash = new byte[] { 75, 198, 239, 196, 85, 60, 243, 162, 164, 197, 69, 60, 43, 219, 85, 159, 246, 153, 248, 74, 173, 117, 159, 110, 208, 12, 187, 42, 199, 121, 115, 188 },
+                            Price = 190.00m,
+                            Quantity = 60m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 4, 12, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 3)
+                        },
+                        new
+                        {
+                            TradeVersionId = 4L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 2, 10, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2003",
+                            InstrumentId = 2,
+                            PayloadHash = new byte[] { 105, 21, 215, 66, 158, 142, 251, 238, 65, 217, 193, 239, 48, 190, 89, 31, 229, 240, 169, 202, 229, 237, 32, 121, 198, 86, 69, 161, 241, 19, 255, 200 },
+                            Price = 395.00m,
+                            Quantity = 20m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 2, 10, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 2)
+                        },
+                        new
+                        {
+                            TradeVersionId = 5L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 4, 10, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2004",
+                            InstrumentId = 1,
+                            PayloadHash = new byte[] { 22, 178, 193, 232, 204, 158, 24, 144, 190, 217, 248, 87, 94, 91, 161, 233, 2, 186, 194, 53, 208, 27, 154, 37, 85, 100, 146, 99, 173, 210, 3, 135 },
+                            Price = 192.00m,
+                            Quantity = 30m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 4, 10, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "SELL",
+                            TradeDate = new DateOnly(2025, 3, 4)
+                        },
+                        new
+                        {
+                            TradeVersionId = 6L,
+                            AccountId = "ACC-002",
+                            AsOf = new DateTime(2025, 3, 5, 8, 0, 0, 0, DateTimeKind.Utc),
+                            ExternalRef = "TRX-2005",
+                            InstrumentId = 2,
+                            PayloadHash = new byte[] { 64, 173, 77, 25, 213, 13, 60, 192, 39, 42, 179, 112, 200, 103, 46, 28, 97, 188, 223, 162, 223, 105, 255, 221, 185, 83, 104, 86, 130, 69, 83, 141 },
+                            Price = 405.00m,
+                            Quantity = 10m,
+                            ReceivedAtUtc = new DateTime(2025, 3, 5, 8, 1, 0, 0, DateTimeKind.Utc),
+                            Side = "BUY",
+                            TradeDate = new DateOnly(2025, 3, 3)
                         });
                 });
 

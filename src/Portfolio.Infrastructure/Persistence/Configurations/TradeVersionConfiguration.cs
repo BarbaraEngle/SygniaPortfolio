@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Portfolio.Domain.Entities;
 using Portfolio.Infrastructure.Persistence.Converters;
+using Portfolio.Infrastructure.Persistence.Seed;
 
 namespace Portfolio.Infrastructure.Persistence.Configurations;
 
@@ -34,5 +35,7 @@ internal sealed class TradeVersionConfiguration : IEntityTypeConfiguration<Trade
             .WithMany()
             .HasForeignKey(t => t.InstrumentId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasData(PortfolioSeed.TradeVersions);
     }
 }
