@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Used | 2026-12-03, about 16:18 |
-| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entry 069) |
+| Written in | Claude chat ([AI_USAGE_LOG.md](../AI_USAGE_LOG.md) entry 069) |
 | Run by | Claude Code (entry 070) |
 | Purpose | Create the request-by-request demo for the video, with expected results and a reset procedure. |
 | Result | src/Portfolio.Api/Portfolio.Api.http and a Demo section in the README; every request checked against a reset database. |
