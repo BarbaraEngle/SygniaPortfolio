@@ -5,7 +5,7 @@ Returns the positions and valuation of one account on a business date, in USD: q
 Source: [usp_GetPortfolioSnapshot.sql](usp_GetPortfolioSnapshot.sql). The header comment there explains every rule and index.
 
 ## Prerequisites
-The database must exist with its schema and seed data. Follow steps 1–3 of the main [README](../../README.md) (`docker compose up -d --wait`, `dotnet tool restore`, `dotnet ef database update`). The migration `AddPortfolioSnapshotProcedure` creates the procedure and `SimplifyPortfolioSnapshotProcedure` updates it to the current version.
+The database must exist with its schema and seed data. Follow steps 1–3 of the main [README](../../README.md) (`docker compose up -d --wait`, `dotnet tool restore`, `dotnet ef database update`). The migration `AddPortfolioSnapshotProcedure` creates the procedure; `SimplifyPortfolioSnapshotProcedure` and `ValidateSnapshotProcedureInputs` update it to the current version.
 
 To deploy it by hand instead (e.g. after editing it), run the `.sql` file against the `Portfolio` database. It uses `CREATE OR ALTER`, so it can be run repeatedly.
 
@@ -54,6 +54,18 @@ EXEC dbo.usp_GetPortfolioSnapshot @AccountId = 'ACC-002', @AsOfDate = '2025-02-2
 ```
 B and C have the same date but different totals: between them, a correction (TRX-2002) and a late trade (TRX-2005) arrived.
 
+## Errors
+The procedure checks its inputs before reading any trades, in this order, and raises the first error that applies:
+
+| Number | Condition | Message |
+|---|---|---|
+| 50001 | `@AccountId` is NULL or blank | `AccountId is required.` |
+| 50002 | `@AsOfDate` is NULL | `AsOfDate is required.` |
+| 50003 | The account does not exist | `Account <id> does not exist.` |
+| 50004 | `@KnownAt` is given and earlier than the start of `@AsOfDate` (00:00; exactly 00:00 is allowed) | `KnownAt cannot be earlier than AsOfDate.` |
+
+The API checks the same things first and answers with 400 or 404, so these appear only when the procedure is called directly. Anything unexpected (such as an arithmetic overflow) is not caught: it arrives with SQL Server's own number and message.
+
 ## Result
 One result set: one `INSTRUMENT` row per holding (ordered by symbol), then one `ACCOUNT` row with the totals.
 
@@ -76,5 +88,5 @@ One result set: one `INSTRUMENT` row per holding (ordered by symbol), then one `
 - **Full precision**: nothing is rounded (unit cost keeps 12 decimal places). The API rounds money to 2 decimals for its responses.
 - Holdings with a quantity of exactly 0 are left out.
 - `@KnownAt` affects trades only. Prices and reference data are used as they are now.
-- The API rejects a `known_at` earlier than the snapshot date. The procedure allows it and simply returns what was known at that moment, which leaves out trades not yet received.
+- A `@KnownAt` earlier than the snapshot date is rejected (error 50004), the same rule the API applies.
 - No time zone conversion happens here: `@KnownAt` is compared directly with the UTC `AsOf` column.

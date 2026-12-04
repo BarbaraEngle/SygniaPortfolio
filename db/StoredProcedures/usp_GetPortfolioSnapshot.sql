@@ -6,8 +6,17 @@
         @AccountId  The account to report on.
         @AsOfDate   Business date: trades with TradeDate on or before it, and the latest price on or before it.
         @KnownAt    System time (UTC): only trade versions with AsOf on or before it are used.
-                    NULL means now. An earlier value reproduces a report as it looked before a later
+                    NULL means now. A past value reproduces a report as it looked before a later
                     correction or late-arriving trade.
+
+    Validation
+        The procedure can be called on its own, so it checks its inputs first, in this order, and THROWs:
+            50001  @AccountId is NULL or blank.
+            50002  @AsOfDate is NULL.
+            50003  The account does not exist (otherwise it would look like a real, empty account).
+            50004  @KnownAt is given and is earlier than the start of @AsOfDate (00:00).
+        The API checks the same things before calling. There is deliberately no TRY/CATCH: an unexpected error,
+        such as an overflow, reaches the caller with its original number and message.
 
     Rules
         1. The current version of a trade is the one with the latest AsOf known at @KnownAt.
@@ -65,6 +74,22 @@ CREATE OR ALTER PROCEDURE dbo.usp_GetPortfolioSnapshot
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF @AccountId IS NULL OR TRIM(@AccountId) = N''
+        THROW 50001, 'AccountId is required.', 1;
+
+    IF @AsOfDate IS NULL
+        THROW 50002, 'AsOfDate is required.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @AccountId)
+    BEGIN
+        DECLARE @Message nvarchar(100) = CONCAT(N'Account ', @AccountId, N' does not exist.');
+        THROW 50003, @Message, 1;
+    END;
+
+    -- A NULL @KnownAt passes: it only becomes "now" below.
+    IF @KnownAt < CAST(@AsOfDate AS datetime2(7))
+        THROW 50004, 'KnownAt cannot be earlier than AsOfDate.', 1;
 
     SET @KnownAt = COALESCE(@KnownAt, SYSUTCDATETIME());
 

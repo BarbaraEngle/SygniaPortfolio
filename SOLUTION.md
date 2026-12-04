@@ -75,9 +75,10 @@ Each message is compared with the stored versions of its `external_ref`, **in th
 **Two time parameters**
 - `@AsOfDate` (business date): trades with `TradeDate` on or before it, and the latest price on or before it.
 - `@KnownAt` (system time, default now): only versions with `AsOf` on or before it. This reproduces a past report exactly as it was, before later corrections or late trades ([SEED_DATA](docs/SEED_DATA.md) results B vs C).
-- The API rejects a `known_at` earlier than the start of `date` (00:00 UTC) with 400. The stored procedure doesn't enforce this, so a direct call accepts an earlier `@KnownAt`.
+- `known_at` may not be earlier than the start of `date` (00:00 UTC): the API answers 400.
 
 **Procedure rules**
+- **It validates its inputs**, because it can be run on its own: a missing account or date, an unknown account, or a `@KnownAt` earlier than the date raises error 50001–50004 ([details](db/StoredProcedures/README.md#errors)). The API checks these first.
 - **The latest version is chosen before filtering by trade date.** A correction can change it; filtering first would bring back a superseded version. Seed trade TRX-2006 (trade date corrected to after every snapshot date) proves it.
 - **Only the account's own versions are read.** A trade never moves to another account or instrument, because ingestion rejects such a correction (§4). Data written another way (e.g. a manual fix) that moved a trade would give wrong results.
 - **Unit cost**: weighted average of all BUYs up to the date (total BUY cost / total BUY quantity); SELLs reduce quantity, not unit cost.

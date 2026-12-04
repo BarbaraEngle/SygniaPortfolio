@@ -531,3 +531,15 @@ The longer prompts given to Claude Code are kept word for word in [docs/prompts/
 **What it produced:** One bullet under Prerequisites in `README.md`: ports 1433 and 5260 must be free (stop anything else on 1433, such as a local SQL Server); `dotnet test` needs neither. Documentation only, so nothing was rebuilt or retested.
 **What I did with it:** 
 **Why:** 
+
+## 084 · 2026-12-04 10:59 · Claude chat · Validation in the stored procedure
+**Prompt:** "There is no error handling or validation in the stored procedure. Can we add some?"
+**What it produced:** `docs/prompts/09-procedure-validation.md`: four input checks at the start of the procedure using THROW 50001–50004 (missing account ID, missing date, unknown account, which today silently returns a zero total, and KnownAt earlier than AsOfDate, matching the API rule). There is deliberately no TRY/CATCH, so unexpected errors reach the caller unchanged. The API's behaviour is unchanged because it checks first. Deployed by a new migration; Errors section in the procedure README; verification of each error and of unchanged results.
+**What I did with it:** 
+**Why:** 
+
+## 085 · 2026-12-04 11:05 · Claude Code · Input validation in the stored procedure
+**Prompt:** "Follow the instructions in docs/prompts/09-procedure-validation.md"
+**What it produced:** Four `IF ... THROW` checks (50001–50004) at the start of `usp_GetPortfolioSnapshot`, deployed by migration `ValidateSnapshotProcedureInputs` (applied to Docker); header "Validation" section, Errors table in the procedure README, SOLUTION §6. On a scratch database: each error raised with its number and message when called with sqlcmd, A, B, C and the empty cases unchanged, API responses identical under the old and new procedure (a blank account in the URL is, as before, a 400 from ASP.NET), an overflow still arrives as SQL Server's error 8115; `dotnet test` passes.
+**What I did with it:** 
+**Why:** 
