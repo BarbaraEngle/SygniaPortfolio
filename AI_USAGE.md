@@ -543,3 +543,9 @@ The longer prompts given to Claude Code are kept word for word in [docs/prompts/
 **What it produced:** Four `IF ... THROW` checks (50001–50004) at the start of `usp_GetPortfolioSnapshot`, deployed by migration `ValidateSnapshotProcedureInputs` (applied to Docker); header "Validation" section, Errors table in the procedure README, SOLUTION §6. On a scratch database: each error raised with its number and message when called with sqlcmd, A, B, C and the empty cases unchanged, API responses identical under the old and new procedure (a blank account in the URL is, as before, a 400 from ASP.NET), an overflow still arrives as SQL Server's error 8115; `dotnet test` passes.
 **What I did with it:** 
 **Why:** 
+
+## 086 · 2026-12-04 11:11 · Claude chat · Date and time rules in the READMEs
+**Prompt:** "Could we add these points to the Readme docs?" (after asking whether a date-only datetime defaults to midnight, and whether a time would be ignored)
+**What it produced:** The README's "Dates and times" section became a small table (date-only fields reject a time; timestamps need a T, Z/offset/no-zone rules, %2B for + in URLs, a bare date rejected) plus a note on known_at (optional; end-of-day example; not earlier than date). The procedure README gained "Dates and times when calling the procedure directly": KnownAt must be UTC; a date-only KnownAt means midnight at the start of the day; a time on AsOfDate is silently dropped; use language-independent formats.
+**What I did with it:** 
+**Why:** 

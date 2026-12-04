@@ -51,7 +51,12 @@ dotnet ef database update --project src/Portfolio.Infrastructure --startup-proje
 ```
 
 ## Dates and times
-Dates (`trade_date`, `date`) are `yyyy-MM-dd`. Timestamps (`as_of`, `known_at`) are ISO 8601 and stored in UTC: `2025-03-01T10:15:00Z` is UTC, an offset such as `+02:00` is converted, and a timestamp with no zone is treated as UTC. See [docs/API_DESIGN.md](docs/API_DESIGN.md).
+| Field | Format | Notes |
+|---|---|---|
+| `trade_date`, `date` | Date only: `2025-03-01` | Exactly `yyyy-MM-dd`; a time (`2025-03-01T10:15:00`) is rejected (400) |
+| `as_of`, `known_at` | Timestamp with a `T`: `2025-03-01T10:15:00Z` | Stored in UTC. `Z` is UTC, an offset such as `+02:00` is converted (send `+` as `%2B` in a URL), no zone is treated as UTC. A date on its own (`2025-03-01`) is rejected, so midnight is never chosen by accident |
+
+`known_at` is optional: leave it out for "everything known now". To see a day as it was reported at the end of that day, use e.g. `known_at=2025-03-03T23:59:59Z`. It can't be earlier than `date`. More detail: [docs/API_DESIGN.md](docs/API_DESIGN.md).
 
 ## Run the test
 Docker must be running. From the repository root:

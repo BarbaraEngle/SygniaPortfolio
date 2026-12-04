@@ -33,7 +33,11 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U s
 | `@AsOfDate` | `date` | Yes | **Which day's portfolio** (business time): trades with a trade date on or before it, valued at the latest price on or before it |
 | `@KnownAt` | `datetime2(7)` | No | **Using what was known at which moment** (system time, **UTC**): only trade versions issued on or before it. NULL or omitted = now. Use it to reproduce a report exactly as it looked before later corrections |
 
-Pass `@KnownAt` in UTC with no offset, e.g. `'2025-03-03T23:59:59'`. (The API converts offsets for you; the procedure doesn't.)
+**Dates and times when calling the procedure directly**
+- Pass `@KnownAt` in **UTC with no offset**, e.g. `'2025-03-03T23:59:59'`. (The API converts offsets for you; the procedure doesn't.)
+- A **date without a time** for `@KnownAt` (e.g. `'20251203'`) means **midnight, the start of that day**: nothing that arrived during the day is included. For "as reported at the end of the day", use `'2025-12-03T23:59:59'`.
+- A **time given for `@AsOfDate`** is silently dropped: `'2025-03-03T15:30:00'` becomes 3 March, because the parameter is a `date`. (The API rejects a time in `date` instead.)
+- `yyyyMMdd` (e.g. `'20250303'`) and `yyyy-MM-ddTHH:mm:ss` are read the same way whatever the server's language settings; avoid formats like `03/03/2025`.
 
 ## Examples
 Expected results are worked out by hand in [docs/SEED_DATA.md](../../docs/SEED_DATA.md).
