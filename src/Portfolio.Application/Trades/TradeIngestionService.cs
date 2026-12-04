@@ -40,7 +40,10 @@ public sealed class TradeIngestionService(
         return new TradeIngestionResult(entry.Outcome, externalRef, asOf, null, entry.IngestionId, reason);
     }
 
-    /// <summary>Processes a valid message. Rejected means the account or instrument is unknown.</summary>
+    /// <summary>
+    /// Processes a valid message. Rejected means the account or instrument is unknown, a correction tried to
+    /// change either of them, or the trade stayed locked too long.
+    /// </summary>
     public async Task<TradeIngestionResult> SubmitAsync(
         SubmitTradeCommand command,
         IncomingMessage message,
@@ -151,7 +154,13 @@ public sealed class TradeIngestionService(
     {
         var versions = await tradeStore.GetVersionsAsync(incoming.Command.ExternalRef, cancellationToken);
 
-        return TradeVersionClassifier.Classify(versions, incoming.Command.AsOf, incoming.PayloadHash, correctionsEnabled);
+        return TradeVersionClassifier.Classify(
+            versions,
+            incoming.Command.AsOf,
+            incoming.Account.AccountId,
+            incoming.Instrument.InstrumentId,
+            incoming.PayloadHash,
+            correctionsEnabled);
     }
 
     private async Task<ProcessedTrade> ApplyAsync(
@@ -209,11 +218,14 @@ public sealed class TradeIngestionService(
             IngestionOutcome.Conflict => (
                 "Same as_of as a stored version, different details",
                 $"A version with this as_of already exists with different details ({changes}). Nothing was changed."),
+            IngestionOutcome.Rejected => (
+                classification.Reason,
+                classification.Reason!),
             IngestionOutcome.Ignored when IsHeldCorrection(classification) => (
-                classification.IgnoredReason,
+                classification.Reason,
                 $"Corrections are disabled, so nothing was applied. Held change: {changes}."),
             IngestionOutcome.Ignored => (
-                classification.IgnoredReason,
+                classification.Reason,
                 $"Stale: as_of is earlier than the latest version ({compared.AsOf.ToString("O", CultureInfo.InvariantCulture)}). " +
                 "Nothing was changed."),
             _ => throw new InvalidOperationException($"Outcome {classification.Outcome} must be applied.")
@@ -251,6 +263,19 @@ public sealed class TradeIngestionService(
                 Format(compared.TradeDate), Format(command.TradeDate),
                 DescribeChanges(compared, incoming));
         }
+        else if (classification.Outcome == IngestionOutcome.Rejected)
+        {
+            var compared = classification.ComparedVersion!;
+
+            logger.LogWarning(
+                "Trade {ExternalRef} {Outcome}: correction would change the account or instrument, ingestion " +
+                "{IngestionId}. Old -> new: account {OldAccountId} -> {NewAccountId}, instrument {OldIsin} -> " +
+                "{NewIsin}. {Reason}",
+                command.ExternalRef, entry.Outcome, entry.IngestionId,
+                compared.AccountId, account.AccountId,
+                compared.Instrument.Isin, instrument.Isin,
+                classification.Reason);
+        }
         else
         {
             logger.Log(
@@ -267,7 +292,8 @@ public sealed class TradeIngestionService(
         }
 
         return new TradeIngestionResult(
-            entry.Outcome, command.ExternalRef, command.AsOf, versionId, entry.IngestionId, detail);
+            entry.Outcome, command.ExternalRef, command.AsOf, versionId, entry.IngestionId, detail,
+            ChangesAccountOrInstrument: classification.Outcome == IngestionOutcome.Rejected);
     }
 
     /// <summary>Logs a message that could not be processed in time. Written outside the lock.</summary>
@@ -293,7 +319,7 @@ public sealed class TradeIngestionService(
     }
 
     private static bool IsHeldCorrection(TradeClassification classification) =>
-        classification.IgnoredReason == TradeVersionClassifier.CorrectionsDisabledReason;
+        classification.Reason == TradeVersionClassifier.CorrectionsDisabledReason;
 
     private IngestionLogEntry CreateEntry(
         IncomingMessage message,

@@ -29,6 +29,9 @@ public sealed record SubmitTradeCommand(
 /// The message was not processed because another one for the same trade held the lock too long. It is
 /// recorded as Rejected, and the sender can send it again.
 /// </param>
+/// <param name="ChangesAccountOrInstrument">
+/// Rejected because it is a correction that would move the trade to another account or instrument.
+/// </param>
 public sealed record TradeIngestionResult(
     IngestionOutcome Outcome,
     string? ExternalRef,
@@ -36,4 +39,5 @@ public sealed record TradeIngestionResult(
     long? TradeVersionId,
     long IngestionId,
     string Message,
-    bool TimedOut = false);
+    bool TimedOut = false,
+    bool ChangesAccountOrInstrument = false);

@@ -39,6 +39,7 @@ The HTTP contract for Task 1. Why it's designed this way: [SOLUTION.md](../SOLUT
 | No version exists | `Accepted` | 201 | version + log |
 | Same `as_of` as a stored version, same hash | `Duplicate` | 200 | log |
 | Same `as_of` as a stored version, different hash | `Conflict` | 409 | log |
+| Later `as_of` than the latest, account or instrument changed (flag on or off) | `Rejected` ("A correction cannot change the account or instrument; send a cancellation and a new trade.") | 422 | log |
 | Later `as_of` than the latest, flag on | `Correction` | 200 | version + log |
 | Later `as_of` than the latest, flag off | `Ignored` ("Corrections disabled") | 200 | log (payload kept for replay) |
 | Earlier `as_of` than the latest | `Ignored` ("Stale") | 200 | log |
@@ -49,6 +50,7 @@ The HTTP contract for Task 1. Why it's designed this way: [SOLUTION.md](../SOLUT
 **Processing rules**
 - Every message gets one IngestionLog row with its raw payload, including malformed ones.
 - Read, classify and write run in **one transaction** holding an exclusive lock per `external_ref` (`sp_getapplock`, resource `trade:` + upper-cased `external_ref`). Validation and reference failures don't take the lock.
+- A correction cannot change the account or instrument (compared as stored, so letter case doesn't matter): that takes a cancellation and a new trade. Checked before the feature flag.
 - The unique (ExternalRef, AsOf) index is the backstop: a duplicate-key error (2601/2627) is caught and re-classified.
 - PayloadHash uses the **stored** account ID and ISIN, so letter case doesn't matter.
 - An oversell (SELL larger than the holding) is accepted with a warning.

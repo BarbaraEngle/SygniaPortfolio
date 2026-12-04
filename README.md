@@ -7,6 +7,7 @@ A .NET 8 Web API that ingests trades from an upstream administration system with
 | [SOLUTION.md](SOLUTION.md) | Design, trade-offs, assumptions, performance, .NET Framework 4.8 comparison |
 | [docs/API_DESIGN.md](docs/API_DESIGN.md) | The API contract |
 | [docs/SEED_DATA.md](docs/SEED_DATA.md) | Seed data and hand-worked expected results |
+| [db/StoredProcedures/README.md](db/StoredProcedures/README.md) | Running the Task 2 stored procedure on its own |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Trading terms |
 | [AI_USAGE.md](AI_USAGE.md) | How AI tools were used: prompts and reasoning |
 
@@ -47,6 +48,9 @@ To run it again, reset the database to its seeded state (ACC-001 empty). Stop th
 dotnet ef database drop --force --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
 dotnet ef database update --project src/Portfolio.Infrastructure --startup-project src/Portfolio.Api
 ```
+
+## Dates and times
+Dates (`trade_date`, `date`) are `yyyy-MM-dd`. Timestamps (`as_of`, `known_at`) are ISO 8601 and stored in UTC: `2025-03-01T10:15:00Z` is UTC, an offset such as `+02:00` is converted, and a timestamp with no zone is treated as UTC. See [docs/API_DESIGN.md](docs/API_DESIGN.md).
 
 ## Run the test
 Docker must be running. From the repository root:

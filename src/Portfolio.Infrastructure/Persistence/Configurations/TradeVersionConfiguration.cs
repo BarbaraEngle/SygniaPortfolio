@@ -24,13 +24,15 @@ internal sealed class TradeVersionConfiguration : IEntityTypeConfiguration<Trade
         builder.Property(t => t.PayloadHash).HasMaxLength(32).IsFixedLength();
 
         // One row per version: this is what stops a re-send being stored twice, even under concurrency.
-        // The included columns let the snapshot procedure rank versions without key lookups.
+        // Also serves ingestion's lookup of a trade's versions.
         builder.HasIndex(t => new { t.ExternalRef, t.AsOf })
-            .IsUnique()
-            .IncludeProperties(t => new { t.AccountId, t.InstrumentId, t.Side, t.Quantity, t.Price, t.TradeDate });
+            .IsUnique();
 
-        // Finds an account's trades for the snapshot procedure. Also serves the foreign key to Accounts.
-        builder.HasIndex(t => new { t.AccountId, t.ExternalRef, t.AsOf });
+        // Covers the snapshot procedure: seeks an account's versions, already latest first within each trade.
+        // Also serves the foreign key to Accounts.
+        builder.HasIndex(t => new { t.AccountId, t.ExternalRef, t.AsOf })
+            .IsDescending(false, false, true)
+            .IncludeProperties(t => new { t.InstrumentId, t.Side, t.Quantity, t.Price, t.TradeDate });
 
         builder.HasOne(t => t.Account)
             .WithMany()

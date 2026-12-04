@@ -269,9 +269,10 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExternalRef", "AsOf")
                         .IsUnique();
 
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ExternalRef", "AsOf"), new[] { "AccountId", "InstrumentId", "Side", "Quantity", "Price", "TradeDate" });
+                    b.HasIndex("AccountId", "ExternalRef", "AsOf")
+                        .IsDescending(false, false, true);
 
-                    b.HasIndex("AccountId", "ExternalRef", "AsOf");
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("AccountId", "ExternalRef", "AsOf"), new[] { "InstrumentId", "Side", "Quantity", "Price", "TradeDate" });
 
                     b.ToTable("TradeVersions", null, t =>
                         {

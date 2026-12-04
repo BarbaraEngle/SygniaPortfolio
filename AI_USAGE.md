@@ -483,3 +483,39 @@ The longer prompts given to Claude Code are kept word for word in [docs/prompts/
 **What it produced:** One bullet under "Two time parameters" in `SOLUTION.md` §6. Documentation only, so nothing was rebuilt or retested.
 **What I did with it:** 
 **Why:** 
+
+## 076 · 2026-12-04 10:06 · Claude chat · README note on dates and times
+**Prompt:** "Does my readme doc specify that the dates must be entered in UTC format?", then "please" (to adding a note).
+**What it produced:** Confirmed the README didn't mention it (the rules were only in docs/API_DESIGN.md) and that UTC isn't strictly required (offsets are converted; no zone is treated as UTC). Added a short "Dates and times" section to README.md.
+**What I did with it:** 
+**Why:** 
+
+## 077 · 2026-12-04 10:07 · Claude chat · README for the stored procedure
+**Prompt:** "could we have a separate readme doc for the stored procedure as it can be run as a stand alone?"
+**What it produced:** `db/StoredProcedures/README.md`: what the procedure does, prerequisites and manual deployment, connection settings (including sqlcmd inside the container), parameters (with the business-time vs system-time distinction), example EXEC calls with expected totals for results A/B/C and the empty cases, the result columns for INSTRUMENT and ACCOUNT rows, and notes (full precision, KnownAt is UTC with no conversion, the API's known_at rule doesn't apply here). Linked from README.md and SOLUTION.md.
+**What I did with it:** 
+**Why:** 
+
+## 078 · 2026-12-04 10:20 · Claude chat · Decision change: block account/instrument changes
+**Prompt:** "I would very much like to block it. I didn't understand the implications at the time. This will mean a change to the stored procedure and the code as well as an explanation in the documentation."
+**What it produced:** Wrote `docs/prompts/08-block-account-instrument-changes.md`. A correction with a later as_of that changes the account or instrument becomes Rejected (422, logged, nothing stored), checked before the feature flag and using stored canonical IDs, so a letter-case difference still counts as the same account. It recommended **not** changing the stored procedure's logic: "latest version first, then filter" gives the same results when moves are rejected and stays correct for data written another way. Only its header comment is reworded. Docs to update: API_DESIGN, SOLUTION §4/§6/§11 and the procedure README. Six verification cases plus the test.
+**What I did with it:** 
+**Why:** 
+
+## 079 · 2026-12-04 10:24 · Claude chat · Simplify the stored procedure too
+**Prompt:** "I would like the stored procedure to change. I am trying to simplify the stored procedure so that I can explain it. We can put an assumption in the readme to explain that we have assumed there will be no cases where the trade would be moved to another account rather than cancelled and redone."
+**What it produced:** Updated prompt 08 before it was run (I chose simplicity over Claude's defensive-procedure recommendation). The `AccountRefs` CTE is removed and `RankedVersions` reads only the account's own versions, while "latest version first, then filter by trade date" stays for trade-date corrections. The account index becomes the covering index and the unique index goes back to plain. Claude Code must re-measure reads, show the DDL for approval, and prove identical results for A, B, C and the empty cases. The assumption goes in the procedure README and SOLUTION §11.
+**What I did with it:** 
+**Why:** 
+
+## 080 · 2026-12-04 10:33 · Claude Code · Block account/instrument changes; simpler procedure proposed
+**Prompt:** "Follow the instructions in `docs/prompts/08-block-account-instrument-changes.md`" (passed on by another Claude Code session)
+**What it produced:** Ingestion now rejects (422, logged, nothing stored) a later correction that changes the account or instrument, flag on or off, with API_DESIGN and SOLUTION §2/§4/§11 updated; cases 1–6 passed on a scratch database and the test passes. Rewrote the procedure source without `AccountRefs` and proposed the two index changes: on 125,008 synthetic versions TradeVersions logical reads fell from 1,510 to 9, with identical results. Noted that the prompted index key still leaves a sort (`AsOf DESC` removes it), and stopped for approval before the procedure migration.
+**What I did with it:** 
+**Why:** 
+
+## 081 · 2026-12-04 10:41 · Claude Code · Simpler procedure and indexes: migration and verification
+**Prompt:** "Approve with DESC"
+**What it produced:** EF index configuration and migration `SimplifyPortfolioSnapshotProcedure` (hand-edited for `DROP_EXISTING`; `Down` restores the previous procedure and indexes), tested up, down, up and as an idempotent script, then applied to Docker; SOLUTION §6/§7/§11 and the procedure README (Assumptions) updated. On 125,008 synthetic versions TradeVersions logical reads went from 1,510 to 9 with no sort; A, B, C and the empty cases are identical to the old procedure and match SEED_DATA (TRX-2006 excluded); cases 1–6 rerun and `dotnet test` passes.
+**What I did with it:** 
+**Why:** 

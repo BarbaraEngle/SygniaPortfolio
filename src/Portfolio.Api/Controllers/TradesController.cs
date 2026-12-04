@@ -79,6 +79,9 @@ public sealed class TradesController(TradeIngestionService ingestion, ITradeStor
             IngestionOutcome.Rejected when result.TimedOut => TradeProblem(
                 new ProblemDetails(),
                 StatusCodes.Status503ServiceUnavailable, "Trade is busy", result),
+            IngestionOutcome.Rejected when result.ChangesAccountOrInstrument => TradeProblem(
+                new ProblemDetails(),
+                StatusCodes.Status422UnprocessableEntity, "Correction not allowed", result),
             IngestionOutcome.Rejected => TradeProblem(
                 new ProblemDetails(),
                 StatusCodes.Status422UnprocessableEntity, "Unknown reference data", result),

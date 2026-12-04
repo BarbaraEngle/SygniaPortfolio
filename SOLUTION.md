@@ -9,7 +9,7 @@ A .NET 8 service that ingests trades from an upstream administration system, nev
 | How to run it | [README.md](README.md) |
 | API contract | [docs/API_DESIGN.md](docs/API_DESIGN.md) |
 | Seed data and hand-worked expected results | [docs/SEED_DATA.md](docs/SEED_DATA.md) |
-| Task 2 SQL | [db/StoredProcedures/usp_GetPortfolioSnapshot.sql](db/StoredProcedures/usp_GetPortfolioSnapshot.sql) |
+| Task 2 SQL | [db/StoredProcedures/usp_GetPortfolioSnapshot.sql](db/StoredProcedures/usp_GetPortfolioSnapshot.sql) (how to run it: [README](db/StoredProcedures/README.md)) |
 | Domain terms | [docs/GLOSSARY.md](docs/GLOSSARY.md) |
 | How I used AI | [AI_USAGE.md](AI_USAGE.md) |
 
@@ -23,7 +23,7 @@ Lean Clean Architecture: four projects plus one test project. No MediatR, CQRS o
 
 | Project | Responsibility |
 |---|---|
-| **Domain** | Entities, `TradePayloadHash`, and `TradeVersionClassifier`: a pure function deciding Accepted / Correction / Duplicate / Conflict / Ignored. No I/O. |
+| **Domain** | Entities, `TradePayloadHash`, and `TradeVersionClassifier`: a pure function deciding Accepted / Correction / Duplicate / Conflict / Ignored / Rejected. No I/O. |
 | **Application** | `TradeIngestionService` (the use case) and the narrow interfaces it needs (`ITradeStore`, `IReferenceDataReader`, `IPortfolioSnapshotReader`). No EF dependency. |
 | **Infrastructure** | EF Core 8, migrations, seed data, the stored-procedure reader, the per-trade lock. |
 | **Api** | Controllers, request parsing and validation, ProblemDetails, correlation ID, Serilog, feature flag, health checks, Swagger. |
@@ -49,6 +49,7 @@ Each message is compared with the stored versions of its `external_ref`, **in th
 | No version yet | Accepted | 201 |
 | A version with the same `as_of` exists, same hash | Duplicate | 200 |
 | A version with the same `as_of` exists, different hash | Conflict | 409 |
+| Later `as_of` than the latest version, account or instrument changed | Rejected (flag on or off) | 422 |
 | Later `as_of` than the latest version | Correction (flag off: held, see 5) | 200 |
 | Earlier `as_of` than the latest version | Ignored (stale) | 200 |
 | Invalid / unknown account or ISIN | Rejected | 400 / 422 |
@@ -57,6 +58,7 @@ Each message is compared with the stored versions of its `external_ref`, **in th
 - **Duplicate vs conflict** is decided by a SHA-256 hash of the *normalised* business fields (stored account ID and ISIN, side, quantity, price, trade date), so `120` vs `120.00` or `acc-001` vs `ACC-001` are still duplicates. A conflict means the upstream system contradicted itself; failing loudly (409) is safer than guessing.
 - **Duplicates return 200**, not an error: senders retry automatically, and a retry should succeed quietly (idempotency).
 - **Unknown account or ISIN: 422.** Reference data is owned elsewhere; this service doesn't create it.
+- **A correction cannot change the account or instrument: 422.** Moving a trade changes two positions, possibly in two clients' accounts, so it should be explicit: a cancellation plus a new trade, agreed with the administration system. It also keeps every version of a trade on one account, which simplifies the snapshot procedure (§6). Stored values are compared, so `acc-001` is the same account.
 - **Concurrency**: read, classify and write run in one transaction holding an exclusive `sp_getapplock` per `external_ref`. Messages for different trades run in parallel; messages for the same trade take turns (5-second wait, then 503 so the sender retries). The unique (ExternalRef, AsOf) index is the final guard. I found this race in review: before the lock, ten simultaneous messages with different `as_of` values could all be stored, even with the flag off.
 
 ## 5. Safe rollout: feature flag
@@ -76,7 +78,8 @@ Each message is compared with the stored versions of its `external_ref`, **in th
 - The API rejects a `known_at` earlier than the start of `date` (00:00 UTC) with 400. The stored procedure doesn't enforce this, so a direct call accepts an earlier `@KnownAt`.
 
 **Procedure rules**
-- **The latest version is chosen before filtering by account and trade date.** A correction can change either; filtering first would bring back a superseded version. Seed trade TRX-2006 (trade date corrected to after every snapshot date) proves it.
+- **The latest version is chosen before filtering by trade date.** A correction can change it; filtering first would bring back a superseded version. Seed trade TRX-2006 (trade date corrected to after every snapshot date) proves it.
+- **Only the account's own versions are read.** A trade never moves to another account or instrument, because ingestion rejects such a correction (§4). Data written another way (e.g. a manual fix) that moved a trade would give wrong results.
 - **Unit cost**: weighted average of all BUYs up to the date (total BUY cost / total BUY quantity); SELLs reduce quantity, not unit cost.
 - **Missing price**: the instrument is still listed with null market value and P/L; totals cover priced instruments and `unpriced_position_count` says how many are missing.
 - **One result set**: INSTRUMENT rows plus an ACCOUNT total row (GROUPING SETS). An account with no positions still gets a total row of 0.
@@ -86,11 +89,11 @@ Each message is compared with the stored versions of its `external_ref`, **in th
 **Indexes for the procedure** (defined in the EF model, created by migration):
 | Index | Serves |
 |---|---|
-| `(AccountId, ExternalRef, AsOf)` | Finding an account's trades: seek on the account, ExternalRefs already sorted. Replaces the single-column FK index. |
-| Unique `(ExternalRef, AsOf)` INCLUDE (AccountId, InstrumentId, Side, Quantity, Price, TradeDate) | Ranking versions without a sort or key lookups. Also used by ingestion. Rebuilt with `DROP_EXISTING = ON`, so uniqueness is never absent. |
+| `(AccountId, ExternalRef, AsOf DESC)` INCLUDE (InstrumentId, Side, Quantity, Price, TradeDate) | The covering index: seek on the account, versions already latest first within each trade, so ranking needs no sort and no key lookups. Also serves the foreign key to Accounts. |
+| Unique `(ExternalRef, AsOf)` | Not read by the procedure: it stores each version only once and serves ingestion's lookup. |
 | `Prices` PK `(InstrumentId, PriceDate)` | Already enough for "latest price on or before". |
 
-Measured on 125,008 synthetic versions: TradeVersions logical reads fell from **378,932 to 1,515**. The cost is extra storage and slightly slower inserts, the right trade for data written once and read many times.
+Measured on 125,008 synthetic versions (200 accounts), one account's snapshot: the first version of the procedure, which also followed trades across accounts, took 378,932 TradeVersions logical reads before its indexes and 1,510 with them. The simplified procedure with the indexes above takes **9**. The cost of the indexes is extra storage and slightly slower inserts, the right trade for data written once and read many times. Both are rebuilt with `DROP_EXISTING = ON`, so uniqueness is never absent.
 
 **SARGability**: every predicate compares a bare column with a parameter of the same type (`AccountId = @AccountId`, `AsOf <= @KnownAt`, `PriceDate <= @AsOfDate`); no functions on columns, no implicit conversions.
 
@@ -122,7 +125,7 @@ Measured on 125,008 synthetic versions: TradeVersions logical reads fell from **
 | Topic | Assumption | In production |
 |---|---|---|
 | Times without a zone | Treated as UTC (the brief says times are UTC); offsets are converted | Reject with 400: guessing time zones causes off-by-hours errors |
-| Corrections changing account or instrument | Accepted; the position moves | Usually a cancel + new trade, agreed with the upstream system |
+| Corrections changing account or instrument | Rejected (422): a trade never moves to another account or instrument. The snapshot procedure relies on this and reads only the account's own versions, so data written another way (e.g. a manual fix) that moved a trade would give wrong results | A cancellation plus a new trade, agreed with the administration system (cancellations aren't built) |
 | Oversells (SELL > holding) | Accepted with a warning; the position can go negative | Trading rules belong to the system of record |
 | Unit cost | Simple weighted average of BUYs; doesn't reset when a position goes to zero | A running average or lot-based method, as the business requires |
 | SELL-only positions | No cost basis: cost and P/L null, counted in market value only, so totals don't reconcile for such an account | Proper short-position accounting |
