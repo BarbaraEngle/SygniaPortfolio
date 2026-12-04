@@ -42,7 +42,7 @@ Design decisions, assumptions and trade-offs are in [SOLUTION.md](../SOLUTION.md
 
 ## Open items
 - [x] **Authentication**: not implemented, so reviewers can run the service with no setup; the production approach is documented in SOLUTION.md §10 (decided 2026-12-03).
-- [ ] Final check: a clean clone runs from the README alone.
+- [x] Final check: a clean clone runs from the README alone (checked 2026-12-04 on commit c5a156e).
 
 ## Deliverables
 - [ ] GitHub repository, public or shared with submissions@offerzen.com

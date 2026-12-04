@@ -14,6 +14,7 @@ A .NET 8 Web API that ingests trades from an upstream administration system with
 ## Prerequisites
 - .NET 8 SDK 8.0.422 or later in the 8.0 line (see `global.json`)
 - Docker with Linux containers
+- Ports **1433** (SQL Server) and **5260** (the API) free. If something else uses 1433, such as a locally installed SQL Server, stop it first. `dotnet test` needs neither port.
 
 ## Run locally
 From the repository root:

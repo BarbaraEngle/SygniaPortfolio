@@ -519,3 +519,15 @@ The longer prompts given to Claude Code are kept word for word in [docs/prompts/
 **What it produced:** EF index configuration and migration `SimplifyPortfolioSnapshotProcedure` (hand-edited for `DROP_EXISTING`; `Down` restores the previous procedure and indexes), tested up, down, up and as an idempotent script, then applied to Docker; SOLUTION §6/§7/§11 and the procedure README (Assumptions) updated. On 125,008 synthetic versions TradeVersions logical reads went from 1,510 to 9 with no sort; A, B, C and the empty cases are identical to the old procedure and match SEED_DATA (TRX-2006 excluded); cases 1–6 rerun and `dotnet test` passes.
 **What I did with it:** 
 **Why:** 
+
+## 082 · 2026-12-04 10:52 · Claude Code · Clean-clone check from the README
+**Prompt:** "Do a clean clone check following only the README"
+**What it produced:** Cloned the public repo (c5a156e) without credentials, with an empty NuGet cache and tool folder and a new database volume: README steps 1–5, every request in the `.http` demo including the flag-off step (replayed by script, twice, with the reset commands between), data kept across `docker compose down`, and `dotnet test` all worked. Not covered: Visual Studio's "Send request" and a first-time image download. The README doesn't say ports 1433 and 5260 must be free. Ticked the item in PLAN.md.
+**What I did with it:** 
+**Why:** 
+
+## 083 · 2026-12-04 10:55 · Claude Code · README note on ports
+**Prompt:** "Add the note"
+**What it produced:** One bullet under Prerequisites in `README.md`: ports 1433 and 5260 must be free (stop anything else on 1433, such as a local SQL Server); `dotnet test` needs neither. Documentation only, so nothing was rebuilt or retested.
+**What I did with it:** 
+**Why:** 
