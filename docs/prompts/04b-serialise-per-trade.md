@@ -1,3 +1,16 @@
+**04b · Race-condition fix**
+
+| | |
+|---|---|
+| Used | 2026-12-03, about 15:45 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entry 062) |
+| Run by | Claude Code (entry 063) |
+| Purpose | Serialise read-classify-write per external_ref, so simultaneous messages can't slip a correction past the feature flag. |
+| Result | sp_getapplock per trade reference (503 after 5 seconds); the race was shown before and fixed after; the 13 cases still passed. |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: serialise ingestion per trade reference
 
 Context: you found that simultaneous messages with *different* as_of values for the same external_ref aren't serialised. An older message can be stored as a version instead of Ignored, and with the TradeCorrections flag off two simultaneous messages for a new reference can both be stored (a correction leaking past the flag). Fix it:

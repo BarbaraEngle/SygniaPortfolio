@@ -1,3 +1,16 @@
+**07 · The .http demo**
+
+| | |
+|---|---|
+| Used | 2026-12-03, about 16:18 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entry 069) |
+| Run by | Claude Code (entry 070) |
+| Purpose | Create the request-by-request demo for the video, with expected results and a reset procedure. |
+| Result | src/Portfolio.Api/Portfolio.Api.http and a Demo section in the README; every request checked against a reset database. |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: .http demo file
 
 Read CLAUDE.md, docs/API_DESIGN.md and docs/SEED_DATA.md. Create the demo I'll use in the video: `src/Portfolio.Api/Portfolio.Api.http`, so it shows in Visual Studio's Solution Explorer and runs with "Send request".

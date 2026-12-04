@@ -1,3 +1,16 @@
+**03 · Task 2: stored procedure**
+
+| | |
+|---|---|
+| Used | 2026-12-03, about 12:10 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entries 049–051, index review 053) |
+| Run by | Claude Code (entries 052, 054) |
+| Purpose | Add the trade-date-correction seed trade, write usp_GetPortfolioSnapshot, propose indexes for approval, and check five cases against the hand-worked results. |
+| Result | Procedure and indexes deployed by migration (unique index rebuilt with DROP_EXISTING after my review); all five cases matched. Found that GROUPING SETS returns no total row for an empty account, and fixed it. |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: Task 2 stored procedure
 
 Read CLAUDE.md, docs/PLAN.md (section 4, "Task 2" and Assumptions) and docs/SEED_DATA.md.

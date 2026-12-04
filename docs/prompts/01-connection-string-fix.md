@@ -1,3 +1,16 @@
+**01 · Connection string fix**
+
+| | |
+|---|---|
+| Used | 2026-12-03, about 10:05 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entries 035–036) |
+| Run by | Claude Code (entry 039) |
+| Purpose | Make the project run straight after cloning: a committed dev-only SQL password instead of user secrets and a gitignored .env file. |
+| Result | Dev password in docker-compose.yml and appsettings.Development.json, user secrets removed, Docker volume recreated; the API started with no secrets present. |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: connection string fix
 
 Re-read CLAUDE.md — the connection string decision changed. Update the setup so a reviewer can clone and run with no extra steps:

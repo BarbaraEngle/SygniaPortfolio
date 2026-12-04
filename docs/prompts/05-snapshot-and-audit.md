@@ -1,3 +1,16 @@
+**05 · Task 1: snapshot and audit endpoints**
+
+| | |
+|---|---|
+| Used | 2026-12-03, about 15:55 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entry 060) |
+| Run by | Claude Code (entries 064, review 065) |
+| Purpose | Build the snapshot endpoint on the stored procedure, with rounding only in the response, and the trade audit-trail endpoint. |
+| Result | Snapshots A, B, C and the ACC-001 demo matched on every value. Two limits found and documented in SOLUTION.md (huge-value overflow, SELL-only positions). |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: Task 1, snapshot and audit endpoints
 
 Read CLAUDE.md, docs/API_DESIGN.md (sections 2 and 3, D2–D4) and docs/SEED_DATA.md.

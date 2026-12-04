@@ -1,3 +1,16 @@
+**04 · Task 1: trade ingestion**
+
+| | |
+|---|---|
+| Used | 2026-12-03, about 15:25 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entries 055–060) |
+| Run by | Claude Code (entries 061, review 062) |
+| Purpose | Build POST /api/v1/trades, /health and the cross-cutting parts (logging, correlation ID, ProblemDetails, feature flag) to docs/API_DESIGN.md. |
+| Result | All 13 verification cases passed, including real concurrency. Claude Code reported a race with different as_of values, which prompt 04b fixed. |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: Task 1, trade ingestion
 
 Read CLAUDE.md, docs/PLAN.md (Decisions, Security, Assumptions) and **docs/API_DESIGN.md**, which is the agreed spec. Implement section 1 (POST /api/v1/trades), section 4 (/health) and the cross-cutting parts (conventions, logging, feature flag). **Not** the snapshot or audit endpoints yet.

@@ -1,3 +1,16 @@
+**02 · Seed data**
+
+| | |
+|---|---|
+| Used | 2026-12-03, 11:43 |
+| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entries 044–046) |
+| Run by | Claude Code (entry 047) |
+| Purpose | Load the reference data and the ACC-002 trade history from docs/SEED_DATA.md, with a shared payload-hash function. |
+| Result | TradePayloadHash, PortfolioSeed and the SeedData migration; row counts and stored hashes verified against SQL Server's own SHA-256. |
+
+---
+*Original prompt below, unchanged. References to sections of docs/PLAN.md describe that file as it was when the prompt was used.*
+
 # Prompt: seed data
 
 Read CLAUDE.md, docs/PLAN.md (section 4 and Assumptions) and docs/SEED_DATA.md. Implement the seed data exactly as specified in docs/SEED_DATA.md:
