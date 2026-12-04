@@ -549,3 +549,9 @@ The longer prompts given to Claude Code are kept word for word in [docs/prompts/
 **What it produced:** The README's "Dates and times" section became a small table (date-only fields reject a time; timestamps need a T, Z/offset/no-zone rules, %2B for + in URLs, a bare date rejected) plus a note on known_at (optional; end-of-day example; not earlier than date). The procedure README gained "Dates and times when calling the procedure directly": KnownAt must be UTC; a date-only KnownAt means midnight at the start of the day; a time on AsOfDate is silently dropped; use language-independent formats.
 **What I did with it:** 
 **Why:** 
+
+## 087 · 2026-12-04 11:32 · Claude chat · Simplifying SOLUTION.md
+**Prompt:** "Even I can't be bothered to read through the whole solution.md. Is there a way to uncomplicate it?"
+**What it produced:** Rewrote `SOLUTION.md` from about 2,640 to about 1,840 words in plainer language. A new "In short" section gives the whole design in seven bullets. Details that already live elsewhere are linked rather than repeated (API_DESIGN, the procedure README). Logging, errors and testing are merged into one section, and the assumptions and .NET 4.8 tables are trimmed. Everything the brief requires is still covered (precision, cost basis, the flag, valuation rules, indexes, SARGability, partitioning/archiving, .NET 4.8). My own Approach paragraph is kept, with only three typos fixed.
+**What I did with it:** 
+**Why:** 

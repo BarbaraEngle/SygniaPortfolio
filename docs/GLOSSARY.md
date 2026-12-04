@@ -49,6 +49,7 @@ Trading terms used in the assignment, in plain language, with two worked example
 | Market value | Quantity held x market price for the day. | 120 x 186.00 = $22,320.00. |
 | Cost / cost basis | What was paid to acquire the holdings. | 120 x 185.40 = $22,248.00. |
 | Average cost (unit cost) | Total cost / quantity held; the simplified cost basis the brief suggests. | 185.40 per share in the example. |
+| P/L (profit and loss) | How much money was made (profit, positive) or lost (loss, negative). Also written PnL or P&L. | `unrealised_pnl` in the snapshot. |
 | Unrealised P/L | Profit or loss on holdings not yet sold: market value minus cost. | +$72.00 in the example; Task 2. |
 | Realised P/L | Profit or loss locked in when holdings are sold. | Not required, but SELLs raise it. |
 
