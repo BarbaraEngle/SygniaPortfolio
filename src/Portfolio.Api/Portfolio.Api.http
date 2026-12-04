@@ -176,6 +176,11 @@ X-Correlation-Id: demo-12b
 GET {{baseUrl}}/api/v1/accounts/ACC-002/snapshot?date=2025-03-03&known_at=2025-03-03T23:59:59Z
 X-Correlation-Id: demo-12c
 
+### 12d. known_at earlier than the start of the snapshot date
+# Expected: 400, detail "known_at cannot be earlier than the snapshot date."
+GET {{baseUrl}}/api/v1/accounts/ACC-002/snapshot?date=2025-03-05&known_at=2025-03-03T23:59:59Z
+X-Correlation-Id: demo-12d
+
 ###
 # 13. Feature flag off: corrections are held, not applied. Not a request; do these steps by hand.
 #

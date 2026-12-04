@@ -40,6 +40,12 @@ public sealed class AccountsController(
             if (UtcTimestamp.TryRead(knownAt, out var timestamp))
             {
                 knownAtUtc = timestamp;
+
+                // If date did not parse, asOfDate is the earliest possible date, so this adds no second error.
+                if (timestamp < asOfDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
+                {
+                    errors["known_at"] = ["known_at cannot be earlier than the snapshot date."];
+                }
             }
             else
             {

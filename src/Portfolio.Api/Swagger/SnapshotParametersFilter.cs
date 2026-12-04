@@ -24,7 +24,8 @@ internal sealed class SnapshotParametersFilter : IOperationFilter
         date.Schema.Format = "date";
 
         var knownAt = operation.Parameters.Single(p => p.Name == "known_at");
-        knownAt.Description = "Use only trade versions issued by then, e.g. 2025-03-03T23:59:59Z. Default: now.";
+        knownAt.Description =
+            "Use only trade versions issued by then, e.g. 2025-03-03T23:59:59Z. Not before date (00:00 UTC). Default: now.";
         knownAt.Schema.Format = "date-time";
     }
 }

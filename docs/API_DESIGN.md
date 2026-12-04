@@ -69,11 +69,12 @@ The HTTP contract for Task 1. Why it's designed this way: [SOLUTION.md](../SOLUT
 - `trade_version_id`: the version created (Accepted, Correction) or the stored version with the same `as_of` (Duplicate, Conflict), so a retry gets the same ID. Null for Ignored and Rejected.
 
 ## 2. Portfolio snapshot
-`GET /api/v1/accounts/{accountId}/snapshot?date=2025-03-05&known_at=2025-03-03T23:59:59Z`
+`GET /api/v1/accounts/{accountId}/snapshot?date=2025-03-05&known_at=2026-12-03T13:20:00Z`
 
 - `date` required (business date); `known_at` optional (default now, same UTC rules as `as_of`).
+- A given `known_at` must not be earlier than the start of `date` (00:00 UTC, after any offset is converted); exactly 00:00 is allowed.
 - Calls the stored procedure `usp_GetPortfolioSnapshot`.
-- 404 unknown account; 400 missing or invalid `date`.
+- 404 unknown account; 400 missing or invalid `date`, invalid `known_at`, or an earlier one ("known_at cannot be earlier than the snapshot date.").
 
 ```json
 {

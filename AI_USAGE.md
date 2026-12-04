@@ -465,3 +465,21 @@ The longer prompts given to Claude Code are kept word for word in [docs/prompts/
 **What it produced:** Closed the open item in `docs/PLAN.md`: no authentication in the code, so reviewers can run it with no setup; the production approach (OAuth2 client credentials, scopes, protecting the audit endpoint) stays documented in SOLUTION.md §10.
 **What I did with it:** 
 **Why:** 
+
+## 073 · 2026-12-03 16:45 · Claude chat · Prompt files: index and headers
+**Prompt:** "Can we clean up the prompts .md files." Claude advised against rewording them, because the assessment asks for the prompts actually used, and suggested an index and per-file headers instead. I answered "both please".
+**What it produced:** `docs/prompts/README.md`, an index of the eight prompts (purpose and result) that explains they are kept word for word. Each prompt file got a short header table (when it was used, the chat and Claude Code entries, purpose, result) above a line marking the original. It checked against Git that every original prompt text is byte-for-byte unchanged.
+**What I did with it:** 
+**Why:** 
+
+## 074 · 2026-12-04 09:34 · Claude Code · Rejecting a known_at earlier than the snapshot date
+**Prompt:** "In the snapshot endpoint, return 400 (ProblemDetails, "known_at cannot be earlier than the snapshot date.") when known_at is given and is earlier than the start of date (00:00 UTC). Update docs/API_DESIGN.md (section 2) and the .http file if needed, verify with a request before and after the rule, run the test, add an AI_USAGE.md entry (read the last number first), and suggest a commit message."
+**What it produced:** The check in `AccountsController`, the rule in `docs/API_DESIGN.md` §2 (its example URL would now be rejected, so it was changed), demo request 12d and the Swagger description. Against the local database, early `known_at` requests returned 200 before and 400 after, exactly 00:00 stayed 200; build had 0 warnings and 0 errors and the end-to-end test passed (it does not cover the new rule).
+**What I did with it:** 
+**Why:** 
+
+## 075 · 2026-12-04 09:57 · Claude Code · Noting the known_at rule in SOLUTION.md
+**Prompt:** "Yes, add the line" (to adding a line to SOLUTION.md section 6 saying the API rejects an earlier `known_at` but the stored procedure doesn't)
+**What it produced:** One bullet under "Two time parameters" in `SOLUTION.md` §6. Documentation only, so nothing was rebuilt or retested.
+**What I did with it:** 
+**Why:** 

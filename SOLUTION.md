@@ -73,6 +73,7 @@ Each message is compared with the stored versions of its `external_ref`, **in th
 **Two time parameters**
 - `@AsOfDate` (business date): trades with `TradeDate` on or before it, and the latest price on or before it.
 - `@KnownAt` (system time, default now): only versions with `AsOf` on or before it. This reproduces a past report exactly as it was, before later corrections or late trades ([SEED_DATA](docs/SEED_DATA.md) results B vs C).
+- The API rejects a `known_at` earlier than the start of `date` (00:00 UTC) with 400. The stored procedure doesn't enforce this, so a direct call accepts an earlier `@KnownAt`.
 
 **Procedure rules**
 - **The latest version is chosen before filtering by account and trade date.** A correction can change either; filtering first would bring back a superseded version. Seed trade TRX-2006 (trade date corrected to after every snapshot date) proves it.
