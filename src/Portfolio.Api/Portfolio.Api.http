@@ -16,6 +16,8 @@
 # Each request sends X-Correlation-Id: demo-<n>, so it can be found in the API log and in the audit trail.
 # The expected trade_version_id of 9 assumes a freshly reset database (the seed data uses 1 to 8).
 
+###
+
 ### 1. Health, including the database check
 # Expected: 200, body "Healthy"
 GET {{baseUrl}}/health
