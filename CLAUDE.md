@@ -22,8 +22,8 @@ I make the design decisions. Implement what's documented. If something isn't dec
 - Config: the dev-only SQL password lives in `docker-compose.yml` and `appsettings.Development.json`; `appsettings.json` has no credentials; no user secrets.
 - Visual Studio must open and build the solution (classic `.sln`). Use the dotnet CLI for commands so the README works anywhere. No VS Docker orchestration projects.
 
-## Logging AI usage (required by the assessment)
-After each significant step, append an entry to `docs/AI_USAGE.md` using its template: read the last entry number first (the Claude chat writes there too), tool `Claude Code`, my prompt, one or two lines on what you produced. Leave "What I did with it" and "Why" blank.
+## AI usage files
+Do not write to `AI_USAGE.md` or `docs/AI_USAGE_LOG.md`.  They are complete.
 
 ## Working style
 - Small steps; explain large changes before making them.

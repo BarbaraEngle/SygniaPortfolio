@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Used | 2026-12-03, about 15:25 |
-| Written in | Claude chat ([AI_USAGE.md](../AI_USAGE.md) entries 055–060) |
+| Written in | Claude chat ([AI_USAGE_LOG.md](../AI_USAGE_LOG.md) entries 055–060) |
 | Run by | Claude Code (entries 061, review 062) |
 | Purpose | Build POST /api/v1/trades, /health and the cross-cutting parts (logging, correlation ID, ProblemDetails, feature flag) to docs/API_DESIGN.md. |
 | Result | All 13 verification cases passed, including real concurrency. Claude Code reported a race with different as_of values, which prompt 04b fixed. |

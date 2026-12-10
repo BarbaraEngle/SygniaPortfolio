@@ -1,8 +1,8 @@
 # Prompts
 
-The longer prompts I gave Claude Code, kept **word for word** as they were used. Each file starts with a short summary (when it was used, purpose, result, matching [AI_USAGE.md](../AI_USAGE.md) entries); the prompt text below it is unchanged.
+The longer prompts I gave Claude Code, kept **word for word** as they were used. Each file starts with a short summary (when it was used, purpose, result, matching [AI_USAGE_LOG.md](../AI_USAGE_LOG.md) entries); the prompt text below it is unchanged.
 
-Shorter prompts typed straight into Claude Code (for example the first scaffolding prompt and the index approval) are recorded in AI_USAGE.md.
+Shorter prompts typed straight into Claude Code (for example the first scaffolding prompt and the index approval) are recorded in [AI_USAGE_LOG.md](../AI_USAGE_LOG.md).
 
 | # | Prompt | Purpose | Result |
 |---|---|---|---|
@@ -15,4 +15,4 @@ Shorter prompts typed straight into Claude Code (for example the first scaffoldi
 | 06 | [End-to-end test](06-end-to-end-test.md) | The one automated test | Passes; proven to fail when broken |
 | 07 | [The .http demo](07-http-demo.md) | Demo for the video | Every request checked |
 
-**How the prompts were made**: each was written in Claude chat from decisions I had already made (recorded in the docs at the time), then run in Claude Code, which verified its work and logged it. I reviewed each result before moving on; see the "review" entries in AI_USAGE.md.
+**How the prompts were made**: each was written in Claude chat from decisions I had already made (recorded in the docs at the time), then run in Claude Code, which verified its work and logged it. I reviewed each result before moving on; see the "review" entries in [AI_USAGE_LOG.md](../AI_USAGE_LOG.md).

@@ -9,7 +9,7 @@ A .NET 8 Web API that ingests trades from an upstream administration system with
 | [docs/SEED_DATA.md](docs/SEED_DATA.md) | Seed data and hand-worked expected results |
 | [db/StoredProcedures/README.md](db/StoredProcedures/README.md) | Running the Task 2 stored procedure on its own |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Trading terms |
-| [AI_USAGE.md](docs/AI_USAGE.md) | How AI tools were used: prompts and reasoning |
+| [AI_USAGE.md](AI_USAGE.md) | How AI tools were used: prompts and reasoning |
 
 ## Prerequisites
 - .NET 8 SDK 8.0.422 or later in the 8.0 line (see `global.json`)

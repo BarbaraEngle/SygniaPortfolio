@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Used | 2026-12-03, about 16:08 |
-| Written in | Claude chat ([AI_USAGE.md](../AI_USAGE.md) entry 066) |
+| Written in | Claude chat ([AI_USAGE_LOG.md](../AI_USAGE_LOG.md) entry 066) |
 | Run by | Claude Code (entries 067, review 068) |
 | Purpose | Write the one automated test: submit, re-send, correct, snapshot, snapshot known before the correction, audit trail, on a real SQL Server. |
 | Result | Test passes (22–35 s); proven to fail when the classifier was deliberately broken. |

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Used | 2026-12-03, 11:43 |
-| Written in | Claude chat ([AI_USAGE.md](../AI_USAGE.md) entries 044–046) |
+| Written in | Claude chat ([AI_USAGE_LOG.md](../AI_USAGE_LOG.md) entries 044–046) |
 | Run by | Claude Code (entry 047) |
 | Purpose | Load the reference data and the ACC-002 trade history from docs/SEED_DATA.md, with a shared payload-hash function. |
 | Result | TradePayloadHash, PortfolioSeed and the SeedData migration; row counts and stored hashes verified against SQL Server's own SHA-256. |
