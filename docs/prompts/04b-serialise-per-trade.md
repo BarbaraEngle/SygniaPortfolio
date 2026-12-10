@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Used | 2026-12-03, about 15:45 |
-| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entry 062) |
+| Written in | Claude chat ([AI_USAGE.md](../AI_USAGE.md) entry 062) |
 | Run by | Claude Code (entry 063) |
 | Purpose | Serialise read-classify-write per external_ref, so simultaneous messages can't slip a correction past the feature flag. |
 | Result | sp_getapplock per trade reference (503 after 5 seconds); the race was shown before and fixed after; the 13 cases still passed. |

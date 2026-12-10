@@ -1,6 +1,6 @@
 # Prompts
 
-The longer prompts I gave Claude Code, kept **word for word** as they were used. Each file starts with a short summary (when it was used, purpose, result, matching [AI_USAGE.md](../../AI_USAGE.md) entries); the prompt text below it is unchanged.
+The longer prompts I gave Claude Code, kept **word for word** as they were used. Each file starts with a short summary (when it was used, purpose, result, matching [AI_USAGE.md](../AI_USAGE.md) entries); the prompt text below it is unchanged.
 
 Shorter prompts typed straight into Claude Code (for example the first scaffolding prompt and the index approval) are recorded in AI_USAGE.md.
 

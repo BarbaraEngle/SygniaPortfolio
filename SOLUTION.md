@@ -11,7 +11,7 @@ A .NET 8 service that ingests trades from an upstream administration system, nev
 | Seed data and hand-worked expected results | [docs/SEED_DATA.md](docs/SEED_DATA.md) |
 | Task 2 SQL | [db/StoredProcedures/usp_GetPortfolioSnapshot.sql](db/StoredProcedures/usp_GetPortfolioSnapshot.sql) (how to run it: [README](db/StoredProcedures/README.md)) |
 | Domain terms | [docs/GLOSSARY.md](docs/GLOSSARY.md) |
-| How I used AI | [AI_USAGE.md](AI_USAGE.md) |
+| How I used AI | [AI_USAGE.md](docs/AI_USAGE.md) |
 
 ---
 

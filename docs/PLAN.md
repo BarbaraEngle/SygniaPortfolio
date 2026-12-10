@@ -9,7 +9,7 @@ Design decisions, assumptions and trade-offs are in [SOLUTION.md](../SOLUTION.md
 3. **Task 2 SQL before the API**: the SQL proves the data model handles corrections and as-of cutoffs.
 4. **Expected results by hand** ([SEED_DATA.md](SEED_DATA.md)) before writing the SQL, then reused for the API and the test.
 5. **API design agreed on paper** ([API_DESIGN.md](API_DESIGN.md)) before implementing it.
-6. AI tools: Claude chat for planning and review, Claude Code for implementation, with prompts kept in [prompts/](prompts/) and every step logged in [AI_USAGE.md](../AI_USAGE.md).
+6. AI tools: Claude chat for planning and review, Claude Code for implementation, with prompts kept in [prompts/](prompts/) and every step logged in [AI_USAGE.md](AI_USAGE.md).
 
 ## Technologies
 | Area | Choice |

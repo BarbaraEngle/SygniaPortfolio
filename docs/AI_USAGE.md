@@ -5,7 +5,7 @@ This log records the prompts I used, what came back, and what I
 decided to keep, change or reject, and why.
 
 Tools: Claude (claude.ai chat) for planning and review; Claude Code for implementation.
-The longer prompts given to Claude Code are kept word for word in [docs/prompts/](docs/prompts/).
+The longer prompts given to Claude Code are kept word for word in [docs/prompts/](prompts/).
 
 ## At a glance
 | Entries | Stage |

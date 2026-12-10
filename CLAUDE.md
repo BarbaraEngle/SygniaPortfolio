@@ -23,7 +23,7 @@ I make the design decisions. Implement what's documented. If something isn't dec
 - Visual Studio must open and build the solution (classic `.sln`). Use the dotnet CLI for commands so the README works anywhere. No VS Docker orchestration projects.
 
 ## Logging AI usage (required by the assessment)
-After each significant step, append an entry to `AI_USAGE.md` using its template: read the last entry number first (the Claude chat writes there too), tool `Claude Code`, my prompt, one or two lines on what you produced. Leave "What I did with it" and "Why" blank.
+After each significant step, append an entry to `docs/AI_USAGE.md` using its template: read the last entry number first (the Claude chat writes there too), tool `Claude Code`, my prompt, one or two lines on what you produced. Leave "What I did with it" and "Why" blank.
 
 ## Working style
 - Small steps; explain large changes before making them.

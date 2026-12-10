@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Used | 2026-12-03, about 10:05 |
-| Written in | Claude chat ([AI_USAGE.md](../../AI_USAGE.md) entries 035–036) |
+| Written in | Claude chat ([AI_USAGE.md](../AI_USAGE.md) entries 035–036) |
 | Run by | Claude Code (entry 039) |
 | Purpose | Make the project run straight after cloning: a committed dev-only SQL password instead of user secrets and a gitignored .env file. |
 | Result | Dev password in docker-compose.yml and appsettings.Development.json, user secrets removed, Docker volume recreated; the API started with no secrets present. |
